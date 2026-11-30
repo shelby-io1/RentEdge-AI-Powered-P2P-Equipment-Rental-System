@@ -776,6 +776,79 @@ app.get('/api/equipment/:id', async (req, res) => {
   }
 });
 
+const PAKISTAN_CITY_COORDS = [
+  { keys: ['gulberg iii', 'gulberg 3', 'gulberg'], lat: 31.5105, lng: 74.3490, city: 'Lahore' },
+  { keys: ['dha phase 5', 'dha 5'], lat: 31.4622, lng: 74.4090, city: 'Lahore' },
+  { keys: ['dha phase 6', 'dha 6'], lat: 31.4694, lng: 74.4426, city: 'Lahore' },
+  { keys: ['model town'], lat: 31.4839, lng: 74.3257, city: 'Lahore' },
+  { keys: ['johar town'], lat: 31.4697, lng: 74.2728, city: 'Lahore' },
+  { keys: ['faisal town'], lat: 31.4769, lng: 74.3046, city: 'Lahore' },
+  { keys: ['bahria town lahore'], lat: 31.3679, lng: 74.1806, city: 'Lahore' },
+  { keys: ['blue area'], lat: 33.7138, lng: 73.0630, city: 'Islamabad' },
+  { keys: ['f-6', 'f6'], lat: 33.7294, lng: 73.0764, city: 'Islamabad' },
+  { keys: ['f-7', 'f7'], lat: 33.7215, lng: 73.0561, city: 'Islamabad' },
+  { keys: ['f-8', 'f8'], lat: 33.7099, lng: 73.0384, city: 'Islamabad' },
+  { keys: ['f-10', 'f10'], lat: 33.6940, lng: 73.0110, city: 'Islamabad' },
+  { keys: ['f-11', 'f11'], lat: 33.6844, lng: 72.9896, city: 'Islamabad' },
+  { keys: ['g-9', 'g9'], lat: 33.6889, lng: 73.0332, city: 'Islamabad' },
+  { keys: ['g-10', 'g10'], lat: 33.6791, lng: 73.0168, city: 'Islamabad' },
+  { keys: ['g-11', 'g11'], lat: 33.6685, lng: 72.9990, city: 'Islamabad' },
+  { keys: ['i-8', 'i8'], lat: 33.6684, lng: 73.0749, city: 'Islamabad' },
+  { keys: ['comsats attock', 'kamra road'], lat: 33.7824, lng: 72.3568, city: 'Attock' },
+  { keys: ['kamra'], lat: 33.8696, lng: 72.4009, city: 'Attock' },
+  { keys: ['hazro'], lat: 33.9086, lng: 72.4919, city: 'Attock' },
+  { keys: ['hassan abdal', 'hasan abdal'], lat: 33.8195, lng: 72.6890, city: 'Attock' },
+  { keys: ['attock'], lat: 33.7660, lng: 72.3609, city: 'Attock' },
+  { keys: ['bahria town islamabad', 'bahria town rawalpindi'], lat: 33.5226, lng: 73.0955, city: 'Rawalpindi' },
+  { keys: ['rawalpindi', 'pindi'], lat: 33.5651, lng: 73.0169, city: 'Rawalpindi' },
+  { keys: ['islamabad'], lat: 33.6844, lng: 73.0479, city: 'Islamabad' },
+  { keys: ['clifton'], lat: 24.8138, lng: 67.0300, city: 'Karachi' },
+  { keys: ['karachi'], lat: 24.8607, lng: 67.0011, city: 'Karachi' },
+  { keys: ['lahore'], lat: 31.5204, lng: 74.3587, city: 'Lahore' },
+  { keys: ['peshawar'], lat: 34.0151, lng: 71.5249, city: 'Peshawar' },
+  { keys: ['multan'], lat: 30.1575, lng: 71.5249, city: 'Multan' },
+  { keys: ['faisalabad'], lat: 31.4504, lng: 73.1350, city: 'Faisalabad' },
+  { keys: ['quetta'], lat: 30.1798, lng: 66.9750, city: 'Quetta' },
+  { keys: ['sialkot'], lat: 32.4945, lng: 74.5229, city: 'Sialkot' },
+  { keys: ['gujranwala'], lat: 32.1877, lng: 74.1945, city: 'Gujranwala' },
+  { keys: ['abbottabad'], lat: 34.1688, lng: 73.2215, city: 'Abbottabad' },
+  { keys: ['taxila'], lat: 33.7463, lng: 72.8397, city: 'Taxila' },
+  { keys: ['wah cantt', 'wah'], lat: 33.7715, lng: 72.7511, city: 'Wah Cantt' },
+  { keys: ['mardan'], lat: 34.1986, lng: 72.0404, city: 'Mardan' },
+  { keys: ['swabi'], lat: 34.1202, lng: 72.4698, city: 'Swabi' },
+  { keys: ['nowshera'], lat: 34.0158, lng: 71.9747, city: 'Nowshera' },
+  { keys: ['haripur'], lat: 33.9946, lng: 72.9106, city: 'Haripur' },
+  { keys: ['sargodha'], lat: 32.0836, lng: 72.6711, city: 'Sargodha' },
+  { keys: ['bahawalpur'], lat: 29.3956, lng: 71.6836, city: 'Bahawalpur' },
+  { keys: ['hyderabad'], lat: 25.3960, lng: 68.3578, city: 'Hyderabad' },
+  { keys: ['gujrat'], lat: 32.5731, lng: 74.0750, city: 'Gujrat' },
+  { keys: ['jhelum'], lat: 32.9425, lng: 73.7257, city: 'Jhelum' },
+  { keys: ['chakwal'], lat: 32.9328, lng: 72.8630, city: 'Chakwal' },
+  { keys: ['mirpur'], lat: 33.1480, lng: 73.7518, city: 'Mirpur' },
+  { keys: ['muzaffarabad'], lat: 34.3700, lng: 73.4711, city: 'Muzaffarabad' },
+  { keys: ['gilgit'], lat: 35.9208, lng: 74.3089, city: 'Gilgit' },
+  { keys: ['swat', 'mingora'], lat: 34.7717, lng: 72.3602, city: 'Swat' }
+];
+
+const resolveServerCoordinates = (address = '', city = '', incomingCoords = null) => {
+  if (incomingCoords) {
+    const lat = Number(incomingCoords.lat);
+    const lng = Number(incomingCoords.lng);
+    if (Number.isFinite(lat) && Number.isFinite(lng) && lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180 && !(lat === 0 && lng === 0)) {
+      return { lat, lng };
+    }
+  }
+  const combined = `${address || ''} ${city || ''}`.toLowerCase();
+  for (const place of PAKISTAN_CITY_COORDS) {
+    for (const key of place.keys) {
+      if (combined.includes(key)) {
+        return { lat: place.lat, lng: place.lng };
+      }
+    }
+  }
+  return { lat: 31.5204, lng: 74.3587 };
+};
+
 app.post('/api/equipment', async (req, res) => {
   try {
     let isVerifiedOwner = false;
@@ -783,8 +856,22 @@ app.post('/api/equipment', async (req, res) => {
       const ownerDoc = await User.findById(req.body.owner).select('isVerified');
       isVerifiedOwner = Boolean(ownerDoc?.isVerified);
     }
+
+    const incomingLoc = req.body.location || {};
+    const addressStr = typeof incomingLoc === 'string' ? incomingLoc.trim() : String(incomingLoc.address || '').trim();
+    const cityStr = typeof incomingLoc === 'object' && incomingLoc.city
+      ? String(incomingLoc.city).trim()
+      : (addressStr.split(',').pop()?.trim() || 'Lahore');
+    const resolvedCoords = resolveServerCoordinates(addressStr, cityStr, incomingLoc.coordinates);
+
     const equipment = await Equipment.create({
       ...req.body,
+      location: {
+        ...(typeof incomingLoc === 'object' ? incomingLoc : {}),
+        address: addressStr || 'Gulberg, Lahore',
+        city: cityStr,
+        coordinates: resolvedCoords
+      },
       isVerifiedOwner
     });
     res.status(201).json(equipment);
@@ -863,12 +950,17 @@ app.put('/api/equipment/:id', async (req, res) => {
     if (location !== undefined) {
       const addressStr = typeof location === 'string' ? location.trim() : String(location.address || '').trim();
       if (addressStr) {
+        const nextCity = (typeof location === 'object' && location.city)
+          ? String(location.city).trim()
+          : (addressStr.split(',').pop()?.trim() || equipment.location?.city || 'Lahore');
+        const incomingCoords = typeof location === 'object' ? location.coordinates : null;
+        const resolvedCoords = resolveServerCoordinates(addressStr, nextCity, incomingCoords);
+
         equipment.location = {
           ...(equipment.location?.toObject ? equipment.location.toObject() : equipment.location || {}),
           address: addressStr,
-          city: (typeof location === 'object' && location.city)
-            ? String(location.city).trim()
-            : (addressStr.split(',').pop()?.trim() || equipment.location?.city || 'Lahore')
+          city: nextCity,
+          coordinates: resolvedCoords
         };
       }
     }

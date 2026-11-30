@@ -3,6 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
 import { UploadCloud, Check, Star, Sparkles, X, Image as ImageIcon } from 'lucide-react';
 import axios from 'axios';
+import LocationPickerMap from '../components/LocationPickerMap';
+import { geocodeLocationText, lookupPakistanCoords } from '../utils/geoUtils';
 
 const MAX_PHOTOS = 8;
 const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024; // 10MB
@@ -46,6 +48,8 @@ const ListEquipment = () => {
   const [category, setCategory] = useState('Photography');
   const [description, setDescription] = useState('Full-frame mirrorless with 28-70mm lens, 2 batteries, SD card and carry bag included.');
   const [location, setLocation] = useState('Gulberg III, Lahore');
+  const [coordinates, setCoordinates] = useState({ lat: 31.5105, lng: 74.3490 });
+  const [pinManuallySet, setPinManuallySet] = useState(false);
   const [dailyRate, setDailyRate] = useState(2500);
   const [weeklyRate, setWeeklyRate] = useState(14000);
   const [securityDeposit, setSecurityDeposit] = useState(10000);
@@ -145,6 +149,15 @@ const ListEquipment = () => {
     }
   };
 
+  const handleLocationInputChange = (val) => {
+    setLocation(val);
+    setPinManuallySet(false);
+    const quickMatch = lookupPakistanCoords(val, '');
+    if (quickMatch) {
+      setCoordinates({ lat: quickMatch.lat, lng: quickMatch.lng });
+    }
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (submitting || submitted || processingPhotos) return;
@@ -158,6 +171,24 @@ const ListEquipment = () => {
     setError('');
     setSubmitting(true);
     try {
+      let finalCoords = coordinates;
+      let resolvedCity = location.split(',').pop()?.trim() || 'Pakistan';
+
+      if (!pinManuallySet && location.trim()) {
+        const geocoded = await geocodeLocationText(location.trim(), 2500);
+        if (geocoded) {
+          finalCoords = { lat: geocoded.lat, lng: geocoded.lng };
+          if (geocoded.city) {
+            resolvedCity = geocoded.city;
+          }
+        }
+      } else {
+        const matchedCity = lookupPakistanCoords(location, '');
+        if (matchedCity?.city && !location.includes(',')) {
+          resolvedCity = matchedCity.city;
+        }
+      }
+
       await axios.post('/api/equipment', {
         owner: ownerId,
         title,
@@ -167,7 +198,11 @@ const ListEquipment = () => {
         weeklyRate: Number(weeklyRate),
         securityDeposit: Number(securityDeposit),
         images,
-        location: { address: location, city: location.split(',').pop()?.trim() || 'Lahore' },
+        location: {
+          address: location.trim(),
+          city: resolvedCity,
+          coordinates: finalCoords
+        },
         icon: categories.find(c => c.name === category)?.icon || '📷'
       });
       setSubmitted(true);
@@ -339,14 +374,29 @@ const ListEquipment = () => {
               />
             </div>
 
-            <div>
-              <label className="block text-gray-500 mb-1">Location</label>
-              <input
-                type="text"
-                required
-                value={location}
-                onChange={(e) => setLocation(e.target.value)}
-                className="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl focus:bg-white focus:border-gray-900 focus:outline-none"
+            <div className="space-y-3">
+              <div>
+                <label className="block text-gray-500 mb-1">Location</label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g., F-7, Islamabad or Kamra Road, Attock"
+                  value={location}
+                  onChange={(e) => handleLocationInputChange(e.target.value)}
+                  className="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl focus:bg-white focus:border-gray-900 focus:outline-none"
+                />
+              </div>
+
+              <LocationPickerMap
+                locationText={location}
+                onLocationTextChange={(addr) => {
+                  setLocation(addr);
+                }}
+                coordinates={coordinates}
+                onCoordinatesChange={(coords, manual = false) => {
+                  setCoordinates(coords);
+                  if (manual) setPinManuallySet(true);
+                }}
               />
             </div>
           </div>

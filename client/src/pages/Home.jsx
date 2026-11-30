@@ -88,6 +88,8 @@ const Home = ({ searchTerm, setSearchTerm }) => {
   const navigate = useNavigate();
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [equipmentList, setEquipmentList] = useState([]);
+  const [mapEquipmentList, setMapEquipmentList] = useState([]);
+  const [mapLoading, setMapLoading] = useState(false);
   const [viewMode, setViewMode] = useState('grid'); // 'grid' or 'map'
   const [page, setPage] = useState(1);
   const [totalItems, setTotalItems] = useState(0);
@@ -103,6 +105,32 @@ const Home = ({ searchTerm, setSearchTerm }) => {
   useEffect(() => {
     fetchEquipment();
   }, [selectedCategory, searchTerm, page]);
+
+  useEffect(() => {
+    if (viewMode === 'map') {
+      fetchAllMapEquipment();
+    }
+  }, [viewMode, selectedCategory, searchTerm]);
+
+  const filterSampleEquipment = () => {
+    let filtered = sampleEquipment;
+    if (selectedCategory !== 'All') {
+      filtered = filtered.filter(item =>
+        item.category.toLowerCase().includes(selectedCategory.toLowerCase()) ||
+        selectedCategory.toLowerCase().includes(item.category.toLowerCase())
+      );
+    }
+    if (searchTerm && searchTerm.trim() !== '') {
+      const query = searchTerm.toLowerCase().trim();
+      filtered = filtered.filter(item =>
+        item.title.toLowerCase().includes(query) ||
+        item.category.toLowerCase().includes(query) ||
+        (item.location?.address && item.location.address.toLowerCase().includes(query)) ||
+        (item.location?.city && item.location.city.toLowerCase().includes(query))
+      );
+    }
+    return filtered;
+  };
 
   const fetchEquipment = async () => {
     setLoading(true);
@@ -126,27 +154,33 @@ const Home = ({ searchTerm, setSearchTerm }) => {
         setTotalPages(1);
       }
     } catch (err) {
-      let filtered = sampleEquipment;
-      if (selectedCategory !== 'All') {
-        filtered = filtered.filter(item =>
-          item.category.toLowerCase().includes(selectedCategory.toLowerCase()) ||
-          selectedCategory.toLowerCase().includes(item.category.toLowerCase())
-        );
-      }
-      if (searchTerm && searchTerm.trim() !== '') {
-        const query = searchTerm.toLowerCase().trim();
-        filtered = filtered.filter(item =>
-          item.title.toLowerCase().includes(query) ||
-          item.category.toLowerCase().includes(query) ||
-          (item.location?.address && item.location.address.toLowerCase().includes(query)) ||
-          (item.location?.city && item.location.city.toLowerCase().includes(query))
-        );
-      }
+      const filtered = filterSampleEquipment();
       setEquipmentList(filtered);
       setTotalItems(filtered.length);
       setTotalPages(1);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const fetchAllMapEquipment = async () => {
+    setMapLoading(true);
+    try {
+      const res = await axios.get('/api/equipment', {
+        params: {
+          category: selectedCategory,
+          search: searchTerm
+        }
+      });
+      if (Array.isArray(res.data)) {
+        setMapEquipmentList(res.data);
+      } else if (res.data && Array.isArray(res.data.items)) {
+        setMapEquipmentList(res.data.items);
+      }
+    } catch (err) {
+      setMapEquipmentList(filterSampleEquipment());
+    } finally {
+      setMapLoading(false);
     }
   };
 
@@ -263,7 +297,18 @@ const Home = ({ searchTerm, setSearchTerm }) => {
       {/* Listing Count & Active Search Filter Bar */}
       <div className="flex flex-wrap items-center justify-between gap-2 mb-4 text-xs text-gray-500">
         <p>
-          {loading ? (
+          {viewMode === 'map' ? (
+            mapLoading ? (
+              'Loading all gear locations...'
+            ) : mapEquipmentList.length > 0 ? (
+              <>
+                Showing all <span className="font-semibold text-gray-900">{mapEquipmentList.length.toLocaleString()}</span> listings on map
+                <span className="text-gray-400"> · Click any price pin for details</span>
+              </>
+            ) : (
+              '0 listings found on map'
+            )
+          ) : loading ? (
             'Loading equipment...'
           ) : totalItems > 0 ? (
             <>
@@ -434,7 +479,10 @@ const Home = ({ searchTerm, setSearchTerm }) => {
           )}
         </>
       ) : (
-        <MapView equipmentList={equipmentList} />
+        <MapView
+          equipmentList={mapEquipmentList.length > 0 || !mapLoading ? mapEquipmentList : equipmentList}
+          loading={mapLoading}
+        />
       )}
 
     </div>
