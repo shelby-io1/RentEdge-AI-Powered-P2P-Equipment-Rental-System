@@ -776,35 +776,12 @@ app.get('/api/equipment/:id', async (req, res) => {
   }
 });
 
-const PAKISTAN_CITY_COORDS = [
-  { keys: ['gulberg iii', 'gulberg 3', 'gulberg'], lat: 31.5105, lng: 74.3490, city: 'Lahore' },
-  { keys: ['dha phase 5', 'dha 5'], lat: 31.4622, lng: 74.4090, city: 'Lahore' },
-  { keys: ['dha phase 6', 'dha 6'], lat: 31.4694, lng: 74.4426, city: 'Lahore' },
-  { keys: ['model town'], lat: 31.4839, lng: 74.3257, city: 'Lahore' },
-  { keys: ['johar town'], lat: 31.4697, lng: 74.2728, city: 'Lahore' },
-  { keys: ['faisal town'], lat: 31.4769, lng: 74.3046, city: 'Lahore' },
-  { keys: ['bahria town lahore'], lat: 31.3679, lng: 74.1806, city: 'Lahore' },
-  { keys: ['blue area'], lat: 33.7138, lng: 73.0630, city: 'Islamabad' },
-  { keys: ['f-6', 'f6'], lat: 33.7294, lng: 73.0764, city: 'Islamabad' },
-  { keys: ['f-7', 'f7'], lat: 33.7215, lng: 73.0561, city: 'Islamabad' },
-  { keys: ['f-8', 'f8'], lat: 33.7099, lng: 73.0384, city: 'Islamabad' },
-  { keys: ['f-10', 'f10'], lat: 33.6940, lng: 73.0110, city: 'Islamabad' },
-  { keys: ['f-11', 'f11'], lat: 33.6844, lng: 72.9896, city: 'Islamabad' },
-  { keys: ['g-9', 'g9'], lat: 33.6889, lng: 73.0332, city: 'Islamabad' },
-  { keys: ['g-10', 'g10'], lat: 33.6791, lng: 73.0168, city: 'Islamabad' },
-  { keys: ['g-11', 'g11'], lat: 33.6685, lng: 72.9990, city: 'Islamabad' },
-  { keys: ['i-8', 'i8'], lat: 33.6684, lng: 73.0749, city: 'Islamabad' },
-  { keys: ['comsats attock', 'kamra road'], lat: 33.7824, lng: 72.3568, city: 'Attock' },
-  { keys: ['kamra'], lat: 33.8696, lng: 72.4009, city: 'Attock' },
-  { keys: ['hazro'], lat: 33.9086, lng: 72.4919, city: 'Attock' },
-  { keys: ['hassan abdal', 'hasan abdal'], lat: 33.8195, lng: 72.6890, city: 'Attock' },
-  { keys: ['attock'], lat: 33.7660, lng: 72.3609, city: 'Attock' },
-  { keys: ['bahria town islamabad', 'bahria town rawalpindi'], lat: 33.5226, lng: 73.0955, city: 'Rawalpindi' },
-  { keys: ['rawalpindi', 'pindi'], lat: 33.5651, lng: 73.0169, city: 'Rawalpindi' },
+const PAKISTAN_CITIES = [
   { keys: ['islamabad'], lat: 33.6844, lng: 73.0479, city: 'Islamabad' },
-  { keys: ['clifton'], lat: 24.8138, lng: 67.0300, city: 'Karachi' },
-  { keys: ['karachi'], lat: 24.8607, lng: 67.0011, city: 'Karachi' },
+  { keys: ['rawalpindi', 'pindi'], lat: 33.5651, lng: 73.0169, city: 'Rawalpindi' },
+  { keys: ['attock'], lat: 33.7660, lng: 72.3609, city: 'Attock' },
   { keys: ['lahore'], lat: 31.5204, lng: 74.3587, city: 'Lahore' },
+  { keys: ['karachi'], lat: 24.8607, lng: 67.0011, city: 'Karachi' },
   { keys: ['peshawar'], lat: 34.0151, lng: 71.5249, city: 'Peshawar' },
   { keys: ['multan'], lat: 30.1575, lng: 71.5249, city: 'Multan' },
   { keys: ['faisalabad'], lat: 31.4504, lng: 73.1350, city: 'Faisalabad' },
@@ -830,6 +807,32 @@ const PAKISTAN_CITY_COORDS = [
   { keys: ['swat', 'mingora'], lat: 34.7717, lng: 72.3602, city: 'Swat' }
 ];
 
+const PAKISTAN_AREAS = [
+  { keys: ['gulberg iii', 'gulberg 3', 'gulberg'], lat: 31.5105, lng: 74.3490, city: 'Lahore' },
+  { keys: ['dha phase 5', 'dha 5'], lat: 31.4622, lng: 74.4090, city: 'Lahore' },
+  { keys: ['dha phase 6', 'dha 6'], lat: 31.4694, lng: 74.4426, city: 'Lahore' },
+  { keys: ['model town'], lat: 31.4839, lng: 74.3257, city: 'Lahore' },
+  { keys: ['johar town'], lat: 31.4697, lng: 74.2728, city: 'Lahore' },
+  { keys: ['faisal town'], lat: 31.4769, lng: 74.3046, city: 'Lahore' },
+  { keys: ['bahria town lahore', 'bahria town'], lat: 31.3679, lng: 74.1806, city: 'Lahore' },
+  { keys: ['blue area'], lat: 33.7138, lng: 73.0630, city: 'Islamabad' },
+  { keys: ['f-6', 'f6'], lat: 33.7294, lng: 73.0764, city: 'Islamabad' },
+  { keys: ['f-7', 'f7'], lat: 33.7215, lng: 73.0561, city: 'Islamabad' },
+  { keys: ['f-8', 'f8'], lat: 33.7099, lng: 73.0384, city: 'Islamabad' },
+  { keys: ['f-10', 'f10'], lat: 33.6940, lng: 73.0110, city: 'Islamabad' },
+  { keys: ['f-11', 'f11'], lat: 33.6844, lng: 72.9896, city: 'Islamabad' },
+  { keys: ['g-9', 'g9'], lat: 33.6889, lng: 73.0332, city: 'Islamabad' },
+  { keys: ['g-10', 'g10'], lat: 33.6791, lng: 73.0168, city: 'Islamabad' },
+  { keys: ['g-11', 'g11'], lat: 33.6685, lng: 72.9990, city: 'Islamabad' },
+  { keys: ['i-8', 'i8'], lat: 33.6684, lng: 73.0749, city: 'Islamabad' },
+  { keys: ['comsats attock', 'kamra road'], lat: 33.7824, lng: 72.3568, city: 'Attock' },
+  { keys: ['kamra'], lat: 33.8696, lng: 72.4009, city: 'Attock' },
+  { keys: ['hazro'], lat: 33.9086, lng: 72.4919, city: 'Attock' },
+  { keys: ['hassan abdal', 'hasan abdal'], lat: 33.8195, lng: 72.6890, city: 'Attock' },
+  { keys: ['bahria town'], lat: 33.5226, lng: 73.0955, city: 'Rawalpindi' },
+  { keys: ['clifton'], lat: 24.8138, lng: 67.0300, city: 'Karachi' }
+];
+
 const resolveServerCoordinates = (address = '', city = '', incomingCoords = null) => {
   if (incomingCoords) {
     const lat = Number(incomingCoords.lat);
@@ -838,14 +841,31 @@ const resolveServerCoordinates = (address = '', city = '', incomingCoords = null
       return { lat, lng };
     }
   }
-  const combined = `${address || ''} ${city || ''}`.toLowerCase();
-  for (const place of PAKISTAN_CITY_COORDS) {
-    for (const key of place.keys) {
-      if (combined.includes(key)) {
-        return { lat: place.lat, lng: place.lng };
-      }
+  const cityLower = String(city || '').toLowerCase().trim();
+  const addrLower = String(address || '').toLowerCase().trim();
+  const combined = `${addrLower} ${cityLower}`.trim();
+
+  let detectedCity = null;
+  if (cityLower) {
+    detectedCity = PAKISTAN_CITIES.find((c) => c.keys.some((k) => cityLower.includes(k))) || null;
+  }
+  if (!detectedCity && addrLower) {
+    detectedCity = PAKISTAN_CITIES.find((c) => c.keys.some((k) => addrLower.includes(k))) || null;
+  }
+
+  for (const area of PAKISTAN_AREAS) {
+    if (detectedCity && area.city.toLowerCase() !== detectedCity.city.toLowerCase()) {
+      continue;
+    }
+    if (area.keys.some((k) => combined.includes(k))) {
+      return { lat: area.lat, lng: area.lng };
     }
   }
+
+  if (detectedCity) {
+    return { lat: detectedCity.lat, lng: detectedCity.lng };
+  }
+
   return { lat: 31.5204, lng: 74.3587 };
 };
 

@@ -3,69 +3,13 @@
 export const DEFAULT_LAHORE_COORDS = { lat: 31.5204, lng: 74.3587 };
 export const PAKISTAN_CENTER = { lat: 31.5, lng: 72.8 };
 
-// Specific neighborhoods/areas checked before broader city names
-const PAKISTAN_PLACES = [
-  // Lahore areas
-  { keys: ['gulberg iii', 'gulberg 3', 'gulberg'], lat: 31.5105, lng: 74.3490, city: 'Lahore' },
-  { keys: ['dha phase 5', 'dha 5'], lat: 31.4622, lng: 74.4090, city: 'Lahore' },
-  { keys: ['dha phase 6', 'dha 6'], lat: 31.4694, lng: 74.4426, city: 'Lahore' },
-  { keys: ['dha phase 8', 'dha 8'], lat: 31.4912, lng: 74.4395, city: 'Lahore' },
-  { keys: ['dha lahore', 'defence lahore'], lat: 31.4726, lng: 74.3769, city: 'Lahore' },
-  { keys: ['model town'], lat: 31.4839, lng: 74.3257, city: 'Lahore' },
-  { keys: ['johar town'], lat: 31.4697, lng: 74.2728, city: 'Lahore' },
-  { keys: ['faisal town'], lat: 31.4769, lng: 74.3046, city: 'Lahore' },
-  { keys: ['bahria town lahore'], lat: 31.3679, lng: 74.1806, city: 'Lahore' },
-  { keys: ['wapda town'], lat: 31.4342, lng: 74.2655, city: 'Lahore' },
-  { keys: ['garden town'], lat: 31.5008, lng: 74.3204, city: 'Lahore' },
-  { keys: ['cantt lahore', 'lahore cantt'], lat: 31.5290, lng: 74.3845, city: 'Lahore' },
-  { keys: ['shadman'], lat: 31.5396, lng: 74.3312, city: 'Lahore' },
-  { keys: ['township'], lat: 31.4525, lng: 74.3016, city: 'Lahore' },
-  { keys: ['valencia'], lat: 31.4036, lng: 74.2624, city: 'Lahore' },
-
-  // Islamabad sectors & areas
-  { keys: ['blue area'], lat: 33.7138, lng: 73.0630, city: 'Islamabad' },
-  { keys: ['f-6', 'f6'], lat: 33.7294, lng: 73.0764, city: 'Islamabad' },
-  { keys: ['f-7', 'f7'], lat: 33.7215, lng: 73.0561, city: 'Islamabad' },
-  { keys: ['f-8', 'f8'], lat: 33.7099, lng: 73.0384, city: 'Islamabad' },
-  { keys: ['f-10', 'f10'], lat: 33.6940, lng: 73.0110, city: 'Islamabad' },
-  { keys: ['f-11', 'f11'], lat: 33.6844, lng: 72.9896, city: 'Islamabad' },
-  { keys: ['g-9', 'g9'], lat: 33.6889, lng: 73.0332, city: 'Islamabad' },
-  { keys: ['g-10', 'g10'], lat: 33.6791, lng: 73.0168, city: 'Islamabad' },
-  { keys: ['g-11', 'g11'], lat: 33.6685, lng: 72.9990, city: 'Islamabad' },
-  { keys: ['g-13', 'g13'], lat: 33.6502, lng: 72.9612, city: 'Islamabad' },
-  { keys: ['i-8', 'i8'], lat: 33.6684, lng: 73.0749, city: 'Islamabad' },
-  { keys: ['i-10', 'i10'], lat: 33.6494, lng: 73.0376, city: 'Islamabad' },
-  { keys: ['e-7', 'e7'], lat: 33.7332, lng: 73.0462, city: 'Islamabad' },
-  { keys: ['e-11', 'e11'], lat: 33.7003, lng: 72.9735, city: 'Islamabad' },
-  { keys: ['dha islamabad'], lat: 33.5320, lng: 73.1536, city: 'Islamabad' },
-  { keys: ['bahria town islamabad', 'bahria town rawalpindi'], lat: 33.5226, lng: 73.0955, city: 'Rawalpindi' },
-
-  // Attock & surrounding areas
-  { keys: ['comsats attock', 'kamra road'], lat: 33.7824, lng: 72.3568, city: 'Attock' },
-  { keys: ['kamra'], lat: 33.8696, lng: 72.4009, city: 'Attock' },
-  { keys: ['hazro'], lat: 33.9086, lng: 72.4919, city: 'Attock' },
-  { keys: ['hassan abdal', 'hasan abdal'], lat: 33.8195, lng: 72.6890, city: 'Attock' },
-  { keys: ['fateh jang'], lat: 33.5673, lng: 72.6431, city: 'Attock' },
-  { keys: ['pindi gheb'], lat: 33.2414, lng: 72.2652, city: 'Attock' },
-  { keys: ['attock'], lat: 33.7660, lng: 72.3609, city: 'Attock' },
-
-  // Rawalpindi areas
-  { keys: ['saddar rawalpindi', 'saddar pindi'], lat: 33.5973, lng: 73.0522, city: 'Rawalpindi' },
-  { keys: ['chaklala'], lat: 33.5994, lng: 73.0981, city: 'Rawalpindi' },
-  { keys: ['satellite town rawalpindi'], lat: 33.6368, lng: 73.0715, city: 'Rawalpindi' },
-  { keys: ['rawalpindi', 'pindi'], lat: 33.5651, lng: 73.0169, city: 'Rawalpindi' },
-
-  // Karachi areas
-  { keys: ['clifton'], lat: 24.8138, lng: 67.0300, city: 'Karachi' },
-  { keys: ['dha karachi'], lat: 24.8047, lng: 67.0650, city: 'Karachi' },
-  { keys: ['gulshan-e-iqbal', 'gulshan e iqbal'], lat: 24.9200, lng: 67.0942, city: 'Karachi' },
-  { keys: ['pechs'], lat: 24.8719, lng: 67.0598, city: 'Karachi' },
-  { keys: ['north nazimabad'], lat: 24.9372, lng: 67.0424, city: 'Karachi' },
-  { keys: ['karachi'], lat: 24.8607, lng: 67.0011, city: 'Karachi' },
-
-  // Major Pakistani Cities
+// Canonical Pakistani city centers (checked first to determine explicit city)
+const PAKISTAN_CITIES = [
   { keys: ['islamabad'], lat: 33.6844, lng: 73.0479, city: 'Islamabad' },
+  { keys: ['rawalpindi', 'pindi'], lat: 33.5651, lng: 73.0169, city: 'Rawalpindi' },
+  { keys: ['attock'], lat: 33.7660, lng: 72.3609, city: 'Attock' },
   { keys: ['lahore'], lat: 31.5204, lng: 74.3587, city: 'Lahore' },
+  { keys: ['karachi'], lat: 24.8607, lng: 67.0011, city: 'Karachi' },
   { keys: ['peshawar'], lat: 34.0151, lng: 71.5249, city: 'Peshawar' },
   { keys: ['multan'], lat: 30.1575, lng: 71.5249, city: 'Multan' },
   { keys: ['faisalabad'], lat: 31.4504, lng: 73.1350, city: 'Faisalabad' },
@@ -96,9 +40,67 @@ const PAKISTAN_PLACES = [
   { keys: ['swat', 'mingora'], lat: 34.7717, lng: 72.3602, city: 'Swat' },
   { keys: ['sahiwal'], lat: 30.6682, lng: 73.1114, city: 'Sahiwal' },
   { keys: ['rahim yar khan'], lat: 28.4212, lng: 70.2989, city: 'Rahim Yar Khan' },
-  { keys: ['dera ghazi khan', 'dg khan'], lat: 30.0489, lng: 70.6455, city: 'DG Khan' },
-  { keys: ['bahria town'], lat: 31.3679, lng: 74.1806, city: 'Lahore' },
-  { keys: ['dha'], lat: 31.4726, lng: 74.3769, city: 'Lahore' }
+  { keys: ['dera ghazi khan', 'dg khan'], lat: 30.0489, lng: 70.6455, city: 'DG Khan' }
+];
+
+// City-scoped neighborhoods/sectors (only matched if city matches or no explicit city is given)
+const PAKISTAN_AREAS = [
+  // Lahore areas
+  { keys: ['gulberg iii', 'gulberg 3', 'gulberg'], lat: 31.5105, lng: 74.3490, city: 'Lahore' },
+  { keys: ['dha phase 5', 'dha 5'], lat: 31.4622, lng: 74.4090, city: 'Lahore' },
+  { keys: ['dha phase 6', 'dha 6'], lat: 31.4694, lng: 74.4426, city: 'Lahore' },
+  { keys: ['dha phase 8', 'dha 8'], lat: 31.4912, lng: 74.4395, city: 'Lahore' },
+  { keys: ['dha lahore', 'defence lahore', 'dha'], lat: 31.4726, lng: 74.3769, city: 'Lahore' },
+  { keys: ['model town'], lat: 31.4839, lng: 74.3257, city: 'Lahore' },
+  { keys: ['johar town'], lat: 31.4697, lng: 74.2728, city: 'Lahore' },
+  { keys: ['faisal town'], lat: 31.4769, lng: 74.3046, city: 'Lahore' },
+  { keys: ['bahria town lahore', 'bahria town'], lat: 31.3679, lng: 74.1806, city: 'Lahore' },
+  { keys: ['wapda town'], lat: 31.4342, lng: 74.2655, city: 'Lahore' },
+  { keys: ['garden town'], lat: 31.5008, lng: 74.3204, city: 'Lahore' },
+  { keys: ['cantt lahore', 'lahore cantt'], lat: 31.5290, lng: 74.3845, city: 'Lahore' },
+  { keys: ['shadman'], lat: 31.5396, lng: 74.3312, city: 'Lahore' },
+  { keys: ['township'], lat: 31.4525, lng: 74.3016, city: 'Lahore' },
+  { keys: ['valencia'], lat: 31.4036, lng: 74.2624, city: 'Lahore' },
+
+  // Islamabad sectors & areas
+  { keys: ['blue area'], lat: 33.7138, lng: 73.0630, city: 'Islamabad' },
+  { keys: ['f-6', 'f6'], lat: 33.7294, lng: 73.0764, city: 'Islamabad' },
+  { keys: ['f-7', 'f7'], lat: 33.7215, lng: 73.0561, city: 'Islamabad' },
+  { keys: ['f-8', 'f8'], lat: 33.7099, lng: 73.0384, city: 'Islamabad' },
+  { keys: ['f-10', 'f10'], lat: 33.6940, lng: 73.0110, city: 'Islamabad' },
+  { keys: ['f-11', 'f11'], lat: 33.6844, lng: 72.9896, city: 'Islamabad' },
+  { keys: ['g-9', 'g9'], lat: 33.6889, lng: 73.0332, city: 'Islamabad' },
+  { keys: ['g-10', 'g10'], lat: 33.6791, lng: 73.0168, city: 'Islamabad' },
+  { keys: ['g-11', 'g11'], lat: 33.6685, lng: 72.9990, city: 'Islamabad' },
+  { keys: ['g-13', 'g13'], lat: 33.6502, lng: 72.9612, city: 'Islamabad' },
+  { keys: ['i-8', 'i8'], lat: 33.6684, lng: 73.0749, city: 'Islamabad' },
+  { keys: ['i-10', 'i10'], lat: 33.6494, lng: 73.0376, city: 'Islamabad' },
+  { keys: ['e-7', 'e7'], lat: 33.7332, lng: 73.0462, city: 'Islamabad' },
+  { keys: ['e-11', 'e11'], lat: 33.7003, lng: 72.9735, city: 'Islamabad' },
+  { keys: ['dha islamabad', 'dha'], lat: 33.5320, lng: 73.1536, city: 'Islamabad' },
+  { keys: ['bahria town'], lat: 33.5226, lng: 73.0955, city: 'Islamabad' },
+
+  // Attock & surrounding areas
+  { keys: ['comsats attock', 'kamra road'], lat: 33.7824, lng: 72.3568, city: 'Attock' },
+  { keys: ['kamra'], lat: 33.8696, lng: 72.4009, city: 'Attock' },
+  { keys: ['hazro'], lat: 33.9086, lng: 72.4919, city: 'Attock' },
+  { keys: ['hassan abdal', 'hasan abdal'], lat: 33.8195, lng: 72.6890, city: 'Attock' },
+  { keys: ['fateh jang'], lat: 33.5673, lng: 72.6431, city: 'Attock' },
+  { keys: ['pindi gheb'], lat: 33.2414, lng: 72.2652, city: 'Attock' },
+
+  // Rawalpindi areas
+  { keys: ['saddar'], lat: 33.5973, lng: 73.0522, city: 'Rawalpindi' },
+  { keys: ['chaklala'], lat: 33.5994, lng: 73.0981, city: 'Rawalpindi' },
+  { keys: ['satellite town'], lat: 33.6368, lng: 73.0715, city: 'Rawalpindi' },
+  { keys: ['bahria town'], lat: 33.5226, lng: 73.0955, city: 'Rawalpindi' },
+  { keys: ['dha'], lat: 33.5320, lng: 73.1536, city: 'Rawalpindi' },
+
+  // Karachi areas
+  { keys: ['clifton'], lat: 24.8138, lng: 67.0300, city: 'Karachi' },
+  { keys: ['dha karachi', 'dha'], lat: 24.8047, lng: 67.0650, city: 'Karachi' },
+  { keys: ['gulshan-e-iqbal', 'gulshan e iqbal'], lat: 24.9200, lng: 67.0942, city: 'Karachi' },
+  { keys: ['pechs'], lat: 24.8719, lng: 67.0598, city: 'Karachi' },
+  { keys: ['north nazimabad'], lat: 24.9372, lng: 67.0424, city: 'Karachi' }
 ];
 
 export const isValidCoords = (coords) => {
@@ -125,16 +127,35 @@ export const isDefaultLahoreCoords = (coords) => {
 };
 
 export const lookupPakistanCoords = (address = '', city = '') => {
-  const combined = `${address || ''} ${city || ''}`.toLowerCase().trim();
+  const cityLower = String(city || '').toLowerCase().trim();
+  const addrLower = String(address || '').toLowerCase().trim();
+  const combined = `${addrLower} ${cityLower}`.trim();
   if (!combined) return null;
 
-  for (const place of PAKISTAN_PLACES) {
-    for (const key of place.keys) {
-      if (combined.includes(key)) {
-        return { lat: place.lat, lng: place.lng, city: place.city };
-      }
+  // 1. Detect explicit city first (prefer city field, then address text)
+  let detectedCity = null;
+  if (cityLower) {
+    detectedCity = PAKISTAN_CITIES.find((c) => c.keys.some((k) => cityLower.includes(k))) || null;
+  }
+  if (!detectedCity && addrLower) {
+    detectedCity = PAKISTAN_CITIES.find((c) => c.keys.some((k) => addrLower.includes(k))) || null;
+  }
+
+  // 2. Match specific area/neighborhood ONLY within the detected city (or any if no city specified)
+  for (const area of PAKISTAN_AREAS) {
+    if (detectedCity && area.city.toLowerCase() !== detectedCity.city.toLowerCase()) {
+      continue;
+    }
+    if (area.keys.some((k) => combined.includes(k))) {
+      return { lat: area.lat, lng: area.lng, city: area.city };
     }
   }
+
+  // 3. Fall back to the detected city center
+  if (detectedCity) {
+    return { lat: detectedCity.lat, lng: detectedCity.lng, city: detectedCity.city };
+  }
+
   return null;
 };
 
