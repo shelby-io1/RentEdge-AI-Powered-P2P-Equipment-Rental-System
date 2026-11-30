@@ -1,7 +1,7 @@
 import React, { useState, useContext } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
-import { ShieldCheck, ArrowLeft, Lock, Eye, EyeOff } from 'lucide-react';
+import { Zap, ShieldCheck, ArrowLeft, Lock, Eye, EyeOff } from 'lucide-react';
 import axios from 'axios';
 
 const AdminLogin = () => {
@@ -46,14 +46,14 @@ const AdminLogin = () => {
 
       <div className="w-full max-w-md bg-white rounded-3xl shadow-xl border border-gray-200 p-8">
         <div className="flex flex-col items-center mb-6">
-          <div className="w-11 h-11 rounded-xl bg-indigo-600 text-white flex items-center justify-center mb-3 shadow-md">
-            <ShieldCheck className="w-6 h-6" />
+          <div className="w-10 h-10 rounded-xl bg-gray-900 text-white flex items-center justify-center mb-3 shadow-sm">
+            <Zap className="w-5 h-5 fill-white" />
           </div>
-          <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-indigo-700 bg-indigo-50 px-2.5 py-0.5 rounded-full mb-1.5">
-            <Lock className="w-3 h-3" /> Restricted Portal
+          <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-gray-700 bg-gray-100 border border-gray-200 px-2.5 py-0.5 rounded-full mb-1.5">
+            <Lock className="w-3 h-3" /> Admin Portal
           </span>
-          <h2 className="text-xl font-bold text-gray-900">Admin Sign In</h2>
-          <p className="text-xs text-gray-500">Sign in directly to the RentEdge Admin Control Center</p>
+          <h2 className="text-xl font-bold text-gray-900">RentEdge Admin</h2>
+          <p className="text-xs text-gray-500">Sign in to the RentEdge Admin Control Center</p>
         </div>
 
         {error && <div className="bg-red-50 text-red-600 text-xs p-3 rounded-xl mb-4 border border-red-100">{error}</div>}
@@ -67,7 +67,7 @@ const AdminLogin = () => {
               placeholder="admin@rentedge.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl focus:bg-white focus:border-indigo-600 focus:outline-none"
+              className="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl focus:bg-white focus:border-gray-900 focus:outline-none"
             />
           </div>
 
@@ -80,13 +80,13 @@ const AdminLogin = () => {
                 placeholder="••••••••"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full px-3.5 py-2.5 pr-10 bg-gray-50 border border-gray-200 rounded-xl focus:bg-white focus:border-indigo-600 focus:outline-none"
+                className="w-full px-3.5 py-2.5 pr-10 bg-gray-50 border border-gray-200 rounded-xl focus:bg-white focus:border-gray-900 focus:outline-none"
               />
               <button
                 type="button"
                 onClick={() => setShowPassword((prev) => !prev)}
                 aria-label={showPassword ? 'Hide password' : 'Show password'}
-                className="absolute inset-y-0 right-0 px-3 flex items-center text-gray-400 hover:text-indigo-600 transition-colors"
+                className="absolute inset-y-0 right-0 px-3 flex items-center text-gray-400 hover:text-gray-700 transition-colors"
               >
                 {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
@@ -96,7 +96,7 @@ const AdminLogin = () => {
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-3 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white font-semibold rounded-xl shadow-md transition-all mt-2 flex items-center justify-center gap-2"
+            className="w-full py-3 bg-gray-900 hover:bg-black disabled:opacity-60 text-white font-semibold rounded-xl shadow-md transition-all mt-2 flex items-center justify-center gap-2"
           >
             <ShieldCheck className="w-4 h-4" />
             <span>{loading ? 'Verifying...' : 'Sign in as Admin'}</span>

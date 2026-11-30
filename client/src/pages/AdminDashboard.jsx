@@ -2,7 +2,7 @@ import React, { useState, useEffect, useContext, useCallback } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
 import {
-  ShieldCheck, Users, Package, AlertTriangle, CheckCircle, Lock, RefreshCw, Trash2, MapPin, X,
+  Zap, ShieldCheck, Users, Package, AlertTriangle, CheckCircle, Lock, RefreshCw, Trash2, MapPin, X,
   BarChart3, ShoppingBag, Star, LogOut, Search, Download, Ban, Eye, EyeOff, Sparkles,
   ChevronLeft, ChevronRight, CreditCard, Menu, ExternalLink, TrendingUp
 } from 'lucide-react';
@@ -515,28 +515,31 @@ const AdminDashboard = () => {
   };
 
   const SidebarContent = (
-    <div className="flex flex-col h-full bg-gray-950 text-white w-64 shrink-0">
-      {/* Admin Brand */}
-      <div className="p-5 border-b border-white/10 flex items-center justify-between">
-        <div className="flex items-center gap-2.5">
-          <div className="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-md">
-            <ShieldCheck className="w-5 h-5" />
+    <div className="flex flex-col h-full w-full p-5 space-y-6">
+      {/* Admin Profile Block (matching My Profile sidebar) */}
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-10 h-10 rounded-full bg-gray-900 text-white flex items-center justify-center font-bold text-sm shrink-0">
+            {getInitials(adminUser)}
           </div>
-          <div>
-            <p className="font-extrabold text-sm tracking-tight leading-none">RentEdge</p>
-            <span className="text-[10px] font-semibold text-indigo-300 uppercase tracking-wider">Admin Console</span>
+          <div className="min-w-0">
+            <p className="text-sm font-bold text-gray-900 truncate">{getFullName(adminUser)}</p>
+            <p className="text-[11px] text-gray-500 truncate">{adminUser?.email}</p>
+            <span className="inline-block mt-0.5 text-[10px] text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full font-semibold">
+              Administrator ✓
+            </span>
           </div>
         </div>
         <button
           onClick={() => setMobileMenuOpen(false)}
-          className="lg:hidden p-1 text-gray-400 hover:text-white"
+          className="lg:hidden p-1.5 text-gray-400 hover:text-gray-900 rounded-full hover:bg-gray-100"
         >
-          <X className="w-5 h-5" />
+          <X className="w-4 h-4" />
         </button>
       </div>
 
-      {/* Nav Links */}
-      <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
+      {/* Nav Links (matching My Profile sidebar pills) */}
+      <nav className="flex-1 space-y-1 text-xs font-medium text-gray-600 overflow-y-auto">
         {navItems.map((item) => {
           const Icon = item.icon;
           const isActive = activeSection === item.id;
@@ -547,10 +550,10 @@ const AdminDashboard = () => {
                 setActiveSection(item.id);
                 setMobileMenuOpen(false);
               }}
-              className={`w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all ${
+              className={`w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl transition-all ${
                 isActive
-                  ? 'bg-white text-gray-950 shadow-sm'
-                  : 'text-gray-300 hover:bg-white/10 hover:text-white'
+                  ? 'bg-white text-gray-900 font-semibold shadow-2xs border border-gray-200'
+                  : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
               }`}
             >
               <span className="flex items-center gap-2.5">
@@ -561,10 +564,10 @@ const AdminDashboard = () => {
                 <span
                   className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
                     item.alert
-                      ? 'bg-red-500 text-white'
+                      ? 'bg-red-600 text-white'
                       : isActive
                         ? 'bg-gray-900 text-white'
-                        : 'bg-white/10 text-gray-300'
+                        : 'bg-gray-200/80 text-gray-700'
                   }`}
                 >
                   {item.badge}
@@ -575,81 +578,113 @@ const AdminDashboard = () => {
         })}
       </nav>
 
-      {/* Admin Footer / Logout */}
-      <div className="p-4 border-t border-white/10 space-y-3">
-        <div className="flex items-center gap-2.5 px-1">
-          <div className="w-8 h-8 rounded-full bg-indigo-600 text-white flex items-center justify-center font-bold text-xs shrink-0">
-            {getInitials(adminUser)}
-          </div>
-          <div className="min-w-0">
-            <p className="text-xs font-bold text-white truncate">{getFullName(adminUser)}</p>
-            <p className="text-[10px] text-gray-400 truncate">{adminUser?.email}</p>
-          </div>
+      {/* Admin Portal Status Card + Sign Out */}
+      <div className="space-y-3 pt-2 border-t border-gray-200">
+        <div className="bg-[#F5F5F3] border border-gray-200/80 p-3.5 rounded-2xl text-xs space-y-1">
+          <span className="text-[11px] font-semibold text-gray-900 flex items-center gap-1.5">
+            <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+            Admin Control Center
+          </span>
+          <p className="text-[10px] text-gray-500 leading-relaxed">
+            Changes sync live with RentEdge marketplace and user sessions.
+          </p>
         </div>
+
         <button
           onClick={handleAdminLogout}
-          className="w-full py-2.5 px-3 rounded-xl bg-red-500/15 hover:bg-red-500/25 text-red-300 hover:text-red-200 border border-red-500/20 text-xs font-semibold flex items-center justify-center gap-2 transition-colors"
+          className="w-full py-2.5 px-3 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 border border-red-200/80 text-xs font-semibold flex items-center justify-center gap-2 transition-colors"
         >
           <LogOut className="w-3.5 h-3.5" />
-          <span>Sign Out</span>
+          <span>Logout</span>
         </button>
       </div>
     </div>
   );
 
   return (
-    <div className="min-h-screen flex bg-[#F5F5F3]">
-      {/* Desktop Sidebar */}
-      <aside className="hidden lg:flex sticky top-0 h-screen">{SidebarContent}</aside>
+    <div className="min-h-screen flex flex-col bg-[#F5F5F3]">
+      {/* Top Navbar (aligned with RentEdge Navbar.jsx & official Zap logo) */}
+      <header className="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-gray-200 px-4 lg:px-8 py-3">
+        <div className="w-full flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3 min-w-0">
+            <button
+              onClick={() => setMobileMenuOpen(true)}
+              aria-label="Open admin menu"
+              className="lg:hidden p-2 rounded-xl border border-gray-200 bg-white text-gray-700 hover:bg-gray-50"
+            >
+              <Menu className="w-4 h-4" />
+            </button>
+
+            <div className="flex items-center gap-2 font-bold text-xl tracking-tight text-gray-900 shrink-0">
+              <div className="w-8 h-8 rounded-lg bg-gray-900 text-white flex items-center justify-center">
+                <Zap className="w-4 h-4 fill-white" />
+              </div>
+              <span>RentEdge</span>
+              <span className="text-[10px] font-bold uppercase tracking-wider bg-gray-100 text-gray-700 border border-gray-200 px-2 py-0.5 rounded-full">
+                Admin
+              </span>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              onClick={handleRefreshActive}
+              className="inline-flex items-center gap-1.5 bg-white border border-gray-200 hover:border-gray-300 px-3.5 py-2 rounded-full text-xs font-semibold text-gray-700 shadow-2xs shrink-0 transition-all"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${overviewLoading ? 'animate-spin' : ''}`} />
+              <span className="hidden sm:inline">Refresh</span>
+            </button>
+            <button
+              onClick={handleAdminLogout}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold text-red-500 hover:text-red-700 hover:bg-red-50 transition-all shrink-0"
+            >
+              <LogOut className="w-4 h-4" />
+              <span>Logout</span>
+            </button>
+          </div>
+        </div>
+      </header>
 
       {/* Mobile Drawer Sidebar */}
       {mobileMenuOpen && (
         <div className="fixed inset-0 z-50 lg:hidden flex">
           <div className="fixed inset-0 bg-black/50" onClick={() => setMobileMenuOpen(false)} />
-          <div className="relative z-10 h-full">{SidebarContent}</div>
+          <div className="relative z-10 h-full w-72 bg-white border-r border-gray-200 shadow-2xl">
+            {SidebarContent}
+          </div>
         </div>
       )}
 
-      {/* Main Content Area */}
-      <div className="flex-1 flex flex-col min-w-0">
-        {/* Top Admin Header */}
-        <header className="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-gray-200 px-4 sm:px-8 py-4 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3 min-w-0">
-            <button
-              onClick={() => setMobileMenuOpen(true)}
-              className="lg:hidden p-2 rounded-xl border border-gray-200 bg-white text-gray-700"
-            >
-              <Menu className="w-4 h-4" />
-            </button>
-            <div className="min-w-0">
-              <h1 className="text-lg sm:text-xl font-bold text-gray-900 truncate">
-                {sectionMeta[activeSection].title}
-              </h1>
-              <p className="text-[11px] text-gray-500 truncate">
-                {sectionMeta[activeSection].subtitle}
-              </p>
-            </div>
-          </div>
+      {/* Full-Width Floating Rounded-3xl Split Workspace (matching Profile & Messages) */}
+      <div className="w-full px-3 sm:px-5 py-3 sm:py-4 flex-1">
+        <div className="bg-white rounded-3xl border border-gray-200 overflow-hidden shadow-sm flex flex-col lg:flex-row min-h-[calc(100vh-88px)]">
+          {/* Desktop Sidebar */}
+          <aside className="hidden lg:flex w-[280px] xl:w-[300px] shrink-0 border-r border-gray-200 bg-gray-50/50">
+            {SidebarContent}
+          </aside>
 
-          <button
-            onClick={handleRefreshActive}
-            className="inline-flex items-center gap-1.5 bg-white border border-gray-200 hover:border-gray-300 px-3.5 py-2 rounded-xl text-xs font-semibold text-gray-700 shadow-2xs shrink-0"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${overviewLoading ? 'animate-spin' : ''}`} />
-            <span className="hidden sm:inline">Refresh</span>
-          </button>
-        </header>
-
-        {/* Body */}
-        <div className="p-4 sm:p-8 space-y-6 max-w-7xl w-full mx-auto">
-          {statusMsg && (
-            <div className="px-4 py-2.5 bg-gray-900 text-white text-xs font-medium rounded-xl flex items-center justify-between shadow-sm">
-              <span>{statusMsg}</span>
-              <button onClick={() => setStatusMsg('')} className="text-gray-400 hover:text-white">
-                <X className="w-4 h-4" />
-              </button>
+          {/* Right Main Content Panel */}
+          <div className="flex-1 min-w-0 p-5 sm:p-7 space-y-6">
+            {/* Section Title Header */}
+            <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-gray-100">
+              <div className="min-w-0">
+                <h1 className="text-lg sm:text-xl font-bold text-gray-900 truncate">
+                  {sectionMeta[activeSection].title}
+                </h1>
+                <p className="text-xs text-gray-500 mt-0.5">
+                  {sectionMeta[activeSection].subtitle}
+                </p>
+              </div>
             </div>
-          )}
+
+            {statusMsg && (
+              <div className="px-4 py-2.5 bg-gray-900 text-white text-xs font-medium rounded-xl flex items-center justify-between shadow-sm">
+                <span>{statusMsg}</span>
+                <button onClick={() => setStatusMsg('')} className="text-gray-400 hover:text-white">
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            )}
 
           {/* ===================== SECTION 1: OVERVIEW ===================== */}
           {activeSection === 'overview' && (
@@ -1546,6 +1581,7 @@ const AdminDashboard = () => {
               </div>
             </div>
           )}
+          </div>
         </div>
       </div>
 
