@@ -15,7 +15,9 @@ const ListEquipment = () => {
   const [dailyRate, setDailyRate] = useState(2500);
   const [weeklyRate, setWeeklyRate] = useState(14000);
   const [securityDeposit, setSecurityDeposit] = useState(10000);
+  const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [error, setError] = useState('');
 
   const categories = [
     { name: 'Photography', icon: '📷' },
@@ -28,25 +30,37 @@ const ListEquipment = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (submitting || submitted) return;
+
+    const ownerId = user?.id || user?._id;
+    if (!ownerId) {
+      setError('Please sign in again before publishing a listing.');
+      return;
+    }
+
+    setError('');
+    setSubmitting(true);
     try {
       await axios.post('/api/equipment', {
-        owner: user?.id || 'mock_owner_id',
+        owner: ownerId,
         title,
         category,
         description,
         dailyRate: Number(dailyRate),
         weeklyRate: Number(weeklyRate),
         securityDeposit: Number(securityDeposit),
-        location: { address: location, city: 'Lahore' },
+        location: { address: location, city: location.split(',').pop()?.trim() || 'Lahore' },
         icon: categories.find(c => c.name === category)?.icon || '📷'
       });
+      setSubmitted(true);
+      setTimeout(() => {
+        navigate('/home');
+      }, 1000);
     } catch (err) {
-      // Demo fallback
+      setError(err.response?.data?.message || 'Failed to publish listing. Please try again.');
+    } finally {
+      setSubmitting(false);
     }
-    setSubmitted(true);
-    setTimeout(() => {
-      navigate('/');
-    }, 1200);
   };
 
   return (
@@ -215,14 +229,20 @@ const ListEquipment = () => {
                 💡 Listings are reviewed within 24 hours. You earn when a rental is confirmed.
               </p>
 
+              {error && (
+                <p className="text-[11px] text-red-600 bg-red-50 p-3 rounded-xl border border-red-200 leading-tight font-medium">
+                  {error}
+                </p>
+              )}
+
               {/* Publish Button */}
               <button
                 type="button"
                 onClick={handleSubmit}
-                disabled={submitted}
-                className="w-full py-3.5 bg-gray-900 hover:bg-black text-white text-xs font-semibold rounded-xl shadow-md transition-all disabled:bg-emerald-600"
+                disabled={submitting || submitted}
+                className="w-full py-3.5 bg-gray-900 hover:bg-black text-white text-xs font-semibold rounded-xl shadow-md transition-all disabled:opacity-70 disabled:bg-emerald-600"
               >
-                {submitted ? 'Listing Published ✓' : 'Publish listing'}
+                {submitted ? 'Listing Published ✓' : submitting ? 'Publishing...' : 'Publish listing'}
               </button>
 
             </div>
