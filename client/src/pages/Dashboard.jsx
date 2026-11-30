@@ -501,11 +501,11 @@ const Dashboard = () => {
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 lg:px-8 py-6">
-      <div className="bg-white rounded-3xl border border-gray-200 overflow-hidden shadow-sm grid grid-cols-1 md:grid-cols-4 min-h-[580px]">
+    <div className="w-full px-3 sm:px-5 py-3 sm:py-4">
+      <div className="bg-white rounded-3xl border border-gray-200 overflow-hidden shadow-sm flex flex-col md:flex-row min-h-[calc(100vh-100px)]">
         
         {/* Left Sidebar */}
-        <div className="p-6 border-b md:border-b-0 md:border-r border-gray-200 bg-gray-50/50 space-y-6">
+        <div className="w-full md:w-[290px] lg:w-[320px] shrink-0 p-6 border-b md:border-b-0 md:border-r border-gray-200 bg-gray-50/50 space-y-6">
           
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-full bg-gray-900 text-white flex items-center justify-center font-bold text-sm overflow-hidden border border-gray-900 shrink-0">
@@ -626,7 +626,7 @@ const Dashboard = () => {
         </div>
 
         {/* Right Main Panel */}
-        <div className="md:col-span-3 p-6 lg:p-8 space-y-6">
+        <div className="flex-1 min-w-0 p-6 lg:p-8 space-y-6">
           
           {/* TAB 1: OVERVIEW TAB */}
           {activeTab === 'overview' && (
