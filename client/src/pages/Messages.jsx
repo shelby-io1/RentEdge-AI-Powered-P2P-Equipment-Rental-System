@@ -38,7 +38,7 @@ const Messages = () => {
   const [userSearchResults, setUserSearchResults] = useState([]);
   const [searchingUsers, setSearchingUsers] = useState(false);
 
-  const messagesEndRef = useRef(null);
+  const messagesContainerRef = useRef(null);
   const handledLocationStateRef = useRef(false);
 
   const markThreadAsRead = useCallback(async (otherUserId) => {
@@ -175,9 +175,11 @@ const Messages = () => {
     }
   }, [activeContact?.id, activeContact?.unreadCount, markThreadAsRead]);
 
-  // Auto-scroll chat to newest message
+  // Auto-scroll ONLY the inner chat box to newest message (never scrolls the browser window)
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    const container = messagesContainerRef.current;
+    if (!container) return;
+    container.scrollTop = container.scrollHeight;
   }, [activeContactId, chatMessages.length]);
 
   // Search users inside "+ New Chat" modal (exact complete @username match)
@@ -277,8 +279,8 @@ const Messages = () => {
   const activeItemTitle = attachedEquipment?.title || activeContact?.itemTitle || '';
 
   return (
-    <div className="max-w-7xl mx-auto px-4 lg:px-8 py-6">
-      <div className="bg-white rounded-3xl border border-gray-200 overflow-hidden shadow-sm grid grid-cols-1 md:grid-cols-3 h-[640px]">
+    <div className="max-w-7xl mx-auto px-4 lg:px-8 py-3 sm:py-4">
+      <div className="bg-white rounded-3xl border border-gray-200 overflow-hidden shadow-sm grid grid-cols-1 md:grid-cols-3 h-[calc(100vh-88px)] min-h-[480px]">
         
         {/* Left Side: Contact List */}
         <div className="border-b md:border-b-0 md:border-r border-gray-200 bg-gray-50/50 flex flex-col min-h-0">
@@ -447,7 +449,10 @@ const Messages = () => {
               </div>
 
               {/* Chat Messages */}
-              <div className="flex-1 p-6 overflow-y-auto space-y-3 bg-[#FAF9F6] min-h-0">
+              <div
+                ref={messagesContainerRef}
+                className="flex-1 p-6 overflow-y-auto space-y-3 bg-[#FAF9F6] min-h-0"
+              >
                 {chatMessages.length === 0 ? (
                   <div className="h-full flex flex-col items-center justify-center text-center space-y-3">
                     <div className="w-12 h-12 rounded-2xl bg-white border border-gray-200 flex items-center justify-center text-gray-400 shadow-2xs">
@@ -509,7 +514,6 @@ const Messages = () => {
                     );
                   })
                 )}
-                <div ref={messagesEndRef} />
               </div>
 
               {/* Message Input Bar */}

@@ -4,7 +4,7 @@ import { Zap, ShieldCheck, HeartHandshake, Sparkles } from 'lucide-react';
 
 const Footer = () => {
   const location = useLocation();
-  if (['/admin', '/admin-login'].includes(location.pathname)) {
+  if (['/admin', '/admin-login', '/messages'].includes(location.pathname)) {
     return null;
   }
 

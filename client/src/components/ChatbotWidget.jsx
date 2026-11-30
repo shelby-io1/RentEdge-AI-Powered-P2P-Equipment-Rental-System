@@ -4,7 +4,7 @@ import { MessageSquare, X, Send, Bot, Lock, HelpCircle, ShieldAlert, ArrowRight 
 
 const ChatbotWidget = () => {
   const location = useLocation();
-  const hideChatbotRoutes = ['/', '/login', '/signup', '/admin', '/admin-login'];
+  const hideChatbotRoutes = ['/', '/login', '/signup', '/admin', '/admin-login', '/messages'];
   if (hideChatbotRoutes.includes(location.pathname)) return null;
 
   const [isOpen, setIsOpen] = useState(false);
