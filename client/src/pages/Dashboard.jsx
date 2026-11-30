@@ -9,6 +9,28 @@ import axios from 'axios';
 const getPersonName = (p) =>
   [p?.firstName, p?.middleName, p?.lastName].filter(Boolean).join(' ') || 'User';
 
+const formatCompactAmount = (amount) => {
+  const num = Number(amount) || 0;
+  const abs = Math.abs(num);
+  const sign = num < 0 ? '-' : '';
+  const trim = (val) => parseFloat(val.toFixed(2)).toString();
+  if (abs >= 1_000_000_000) return `${sign}${trim(abs / 1_000_000_000)}B`;
+  if (abs >= 1_000_000) return `${sign}${trim(abs / 1_000_000)}M`;
+  if (abs >= 1_000) return `${sign}${trim(abs / 1_000)}K`;
+  return `${sign}${Math.round(abs).toLocaleString()}`;
+};
+
+const parseAmountInput = (raw) => {
+  if (raw === null || raw === undefined) return 0;
+  const cleaned = String(raw).trim().toLowerCase().replace(/,/g, '').replace(/^rs\.?\s*/i, '');
+  const match = cleaned.match(/^(\d+(?:\.\d+)?)\s*([kmb])?$/);
+  if (!match) return 0;
+  const base = parseFloat(match[1]);
+  const unit = match[2];
+  const multiplier = unit === 'b' ? 1_000_000_000 : unit === 'm' ? 1_000_000 : unit === 'k' ? 1_000 : 1;
+  return Math.round(base * multiplier);
+};
+
 const Dashboard = () => {
   const { user, login } = useContext(AuthContext);
   const navigate = useNavigate();
@@ -28,9 +50,10 @@ const Dashboard = () => {
 
   // Escrow Recharge Modal state
   const [showRechargeModal, setShowRechargeModal] = useState(false);
-  const [rechargeAmount, setRechargeAmount] = useState('5000');
+  const [rechargeAmount, setRechargeAmount] = useState('5K');
   const [rechargeMethod, setRechargeMethod] = useState('jazzcash'); // 'jazzcash', 'easypaisa', 'card'
   const [rechargeSuccess, setRechargeSuccess] = useState(false);
+  const [rechargeError, setRechargeError] = useState('');
 
   // Edit Profile Modal state
   const [showProfileModal, setShowProfileModal] = useState(false);
@@ -286,10 +309,18 @@ const Dashboard = () => {
     }
   };
 
+  const parsedRechargeAmount = parseAmountInput(rechargeAmount);
+
   // Handle Escrow Recharge submit
   const handleRechargeSubmit = (e) => {
     e.preventDefault();
-    const addedAmount = parseInt(rechargeAmount) || 5000;
+    const addedAmount = parseAmountInput(rechargeAmount);
+    if (!addedAmount || addedAmount < 500) {
+      setRechargeError('Please enter at least Rs 500 (e.g. 500, 5K, 1.5M, 1B).');
+      return;
+    }
+
+    setRechargeError('');
     const updatedBalance = escrowBalance + addedAmount;
 
     const updatedUser = {
@@ -407,13 +438,21 @@ const Dashboard = () => {
                 🔒 Protected
               </span>
             </div>
-            <p className="text-xl font-bold text-indigo-950">Rs {escrowBalance.toLocaleString()}</p>
+            <p
+              title={`Rs ${escrowBalance.toLocaleString()}`}
+              className="text-xl font-bold text-indigo-950"
+            >
+              Rs {formatCompactAmount(escrowBalance)}
+            </p>
             <p className="text-[10px] text-indigo-600 leading-tight">
               Held safely until rental completion.
             </p>
 
             <button
-              onClick={() => setShowRechargeModal(true)}
+              onClick={() => {
+                setRechargeError('');
+                setShowRechargeModal(true);
+              }}
               className="w-full mt-2 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl transition-all shadow-xs flex items-center justify-center gap-1.5"
             >
               <Wallet className="w-3.5 h-3.5" />
@@ -950,12 +989,16 @@ const Dashboard = () => {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="p-5 bg-indigo-50/80 border border-indigo-100 rounded-2xl space-y-1">
                   <span className="text-xs text-indigo-700 font-semibold">Escrow Wallet Balance</span>
-                  <p className="text-2xl font-bold text-indigo-950">Rs {escrowBalance.toLocaleString()}</p>
+                  <p title={`Rs ${escrowBalance.toLocaleString()}`} className="text-2xl font-bold text-indigo-950">
+                    Rs {formatCompactAmount(escrowBalance)}
+                  </p>
                   <p className="text-[10px] text-indigo-600">Available for rentals or instant withdrawal</p>
                 </div>
                 <div className="p-5 bg-emerald-50/80 border border-emerald-100 rounded-2xl space-y-1">
                   <span className="text-xs text-emerald-700 font-semibold">Lifetime Rental Revenue</span>
-                  <p className="text-2xl font-bold text-emerald-950">Rs {totalEarned.toLocaleString()}</p>
+                  <p title={`Rs ${totalEarned.toLocaleString()}`} className="text-2xl font-bold text-emerald-950">
+                    Rs {formatCompactAmount(totalEarned)}
+                  </p>
                   <p className="text-[10px] text-emerald-600">Total earned from completed rentals</p>
                 </div>
               </div>
@@ -1061,35 +1104,52 @@ const Dashboard = () => {
               <div className="p-6 bg-emerald-50 rounded-2xl border border-emerald-200 text-center space-y-2">
                 <CheckCircle2 className="w-10 h-10 text-emerald-600 mx-auto" />
                 <h4 className="font-bold text-sm text-emerald-900">Wallet Recharged Successfully!</h4>
-                <p className="text-xs text-emerald-700">Added Rs {parseInt(rechargeAmount).toLocaleString()} to your Escrow Balance.</p>
+                <p className="text-xs text-emerald-700">
+                  Added Rs {formatCompactAmount(parsedRechargeAmount)} to your Escrow Balance.
+                </p>
               </div>
             ) : (
               <form onSubmit={handleRechargeSubmit} className="space-y-4 text-xs">
                 <div>
                   <label className="block text-gray-600 mb-1 font-medium">Recharge Amount (PKR)</label>
-                  <div className="grid grid-cols-3 gap-2 mb-2">
-                    {['2000', '5000', '10000'].map((amt) => (
+                  <div className="grid grid-cols-4 gap-2 mb-2">
+                    {['2K', '5K', '10K', '50K'].map((preset) => (
                       <button
                         type="button"
-                        key={amt}
-                        onClick={() => setRechargeAmount(amt)}
+                        key={preset}
+                        onClick={() => {
+                          setRechargeAmount(preset);
+                          setRechargeError('');
+                        }}
                         className={`py-2 rounded-xl font-bold border transition-all ${
-                          rechargeAmount === amt ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-gray-50 text-gray-700 border-gray-200 hover:bg-gray-100'
+                          parsedRechargeAmount === parseAmountInput(preset)
+                            ? 'bg-indigo-600 text-white border-indigo-600'
+                            : 'bg-gray-50 text-gray-700 border-gray-200 hover:bg-gray-100'
                         }`}
                       >
-                        Rs {parseInt(amt).toLocaleString()}
+                        Rs {preset}
                       </button>
                     ))}
                   </div>
                   <input
-                    type="number"
+                    type="text"
                     required
-                    min="500"
                     value={rechargeAmount}
-                    onChange={(e) => setRechargeAmount(e.target.value)}
+                    onChange={(e) => {
+                      setRechargeAmount(e.target.value);
+                      setRechargeError('');
+                    }}
                     className="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl focus:bg-white focus:border-indigo-600 focus:outline-none"
-                    placeholder="Enter custom amount"
+                    placeholder="e.g. 5K, 25K, 1.5M, 1B"
                   />
+                  {parsedRechargeAmount >= 500 && (
+                    <p className="text-[11px] text-indigo-600 font-medium mt-1">
+                      Amount: <span className="font-bold">Rs {formatCompactAmount(parsedRechargeAmount)}</span>
+                    </p>
+                  )}
+                  {rechargeError && (
+                    <p className="text-[11px] text-red-600 font-medium mt-1">{rechargeError}</p>
+                  )}
                 </div>
 
                 <div>
@@ -1133,7 +1193,7 @@ const Dashboard = () => {
                   type="submit"
                   className="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl shadow-md transition-all flex items-center justify-center gap-1.5"
                 >
-                  <span>Confirm Recharge (Rs {parseInt(rechargeAmount || 0).toLocaleString()})</span>
+                  <span>Confirm Recharge (Rs {formatCompactAmount(parsedRechargeAmount)})</span>
                   <ArrowUpRight className="w-4 h-4" />
                 </button>
               </form>
