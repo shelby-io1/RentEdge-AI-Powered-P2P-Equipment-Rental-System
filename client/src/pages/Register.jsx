@@ -1,7 +1,7 @@
 import React, { useState, useContext } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
-import { Zap, CheckCircle2, ArrowLeft, ShieldAlert, Check, X, ArrowRight } from 'lucide-react';
+import { Zap, CheckCircle2, ArrowLeft, ShieldAlert, Check, X, ArrowRight, Eye, EyeOff } from 'lucide-react';
 import axios from 'axios';
 
 const Register = () => {
@@ -15,6 +15,8 @@ const Register = () => {
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [error, setError] = useState('');
   const [showSuccessModal, setShowSuccessModal] = useState(false);
 
@@ -135,7 +137,7 @@ const Register = () => {
                 <input
                   type="text"
                   required
-                  placeholder="Shahid"
+                  placeholder="Enter first name"
                   value={firstName}
                   onChange={(e) => setFirstName(e.target.value)}
                   className="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl focus:bg-white focus:border-gray-900 focus:outline-none"
@@ -146,7 +148,7 @@ const Register = () => {
                 <input
                   type="text"
                   required
-                  placeholder="Khan"
+                  placeholder="Enter last name"
                   value={lastName}
                   onChange={(e) => setLastName(e.target.value)}
                   className="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl focus:bg-white focus:border-gray-900 focus:outline-none"
@@ -192,16 +194,26 @@ const Register = () => {
             {/* Password */}
             <div className="text-xs space-y-2">
               <label className="block text-gray-600 font-medium">Password</label>
-              <input
-                type="password"
-                required
-                placeholder="••••••••"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className={`w-full px-3.5 py-2.5 bg-gray-50 border ${
-                  password ? (isPasswordValid ? 'border-emerald-300' : 'border-amber-300') : 'border-gray-200'
-                } rounded-xl focus:bg-white focus:border-gray-900 focus:outline-none`}
-              />
+              <div className="relative">
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  required
+                  placeholder="••••••••"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className={`w-full px-3.5 py-2.5 pr-10 bg-gray-50 border ${
+                    password ? (isPasswordValid ? 'border-emerald-300' : 'border-amber-300') : 'border-gray-200'
+                  } rounded-xl focus:bg-white focus:border-gray-900 focus:outline-none`}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  className="absolute inset-y-0 right-0 px-3 flex items-center text-gray-400 hover:text-gray-700 transition-colors"
+                >
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
 
               {/* Password Requirements Checklist */}
               {password && (
@@ -239,16 +251,26 @@ const Register = () => {
                   </span>
                 )}
               </div>
-              <input
-                type="password"
-                required
-                placeholder="••••••••"
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                className={`w-full px-3.5 py-2.5 bg-gray-50 border ${
-                  confirmPassword ? (isConfirmMatching ? 'border-emerald-300' : 'border-red-300') : 'border-gray-200'
-                } rounded-xl focus:bg-white focus:border-gray-900 focus:outline-none`}
-              />
+              <div className="relative">
+                <input
+                  type={showConfirmPassword ? 'text' : 'password'}
+                  required
+                  placeholder="••••••••"
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  className={`w-full px-3.5 py-2.5 pr-10 bg-gray-50 border ${
+                    confirmPassword ? (isConfirmMatching ? 'border-emerald-300' : 'border-red-300') : 'border-gray-200'
+                  } rounded-xl focus:bg-white focus:border-gray-900 focus:outline-none`}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowConfirmPassword((prev) => !prev)}
+                  aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
+                  className="absolute inset-y-0 right-0 px-3 flex items-center text-gray-400 hover:text-gray-700 transition-colors"
+                >
+                  {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
             </div>
 
             {/* Submit Button */}
