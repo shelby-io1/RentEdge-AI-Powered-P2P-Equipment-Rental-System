@@ -504,66 +504,81 @@ const Dashboard = () => {
     <div className="w-full px-3 sm:px-5 py-3 sm:py-4">
       <div className="bg-white rounded-3xl border border-gray-200 overflow-hidden shadow-sm flex flex-col md:flex-row min-h-[calc(100vh-100px)]">
         
-        {/* Left Sidebar */}
-        <div className="w-full md:w-[290px] lg:w-[320px] shrink-0 p-6 border-b md:border-b-0 md:border-r border-gray-200 bg-gray-50/50 space-y-6">
+        {/* Left Sidebar (Compact horizontal tabs on mobile, fixed vertical sidebar on md+) */}
+        <div className="w-full md:w-[290px] lg:w-[320px] shrink-0 p-4 md:p-6 border-b md:border-b-0 md:border-r border-gray-200 bg-gray-50/50 space-y-4 md:space-y-6">
           
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-gray-900 text-white flex items-center justify-center font-bold text-sm overflow-hidden border border-gray-900 shrink-0">
-              {user?.avatar ? (
-                <img src={user.avatar} alt="Avatar" className="w-full h-full object-cover" />
-              ) : (
-                <span>{user?.firstName?.[0] || 'U'}{user?.lastName?.[0] || ''}</span>
-              )}
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-10 h-10 rounded-full bg-gray-900 text-white flex items-center justify-center font-bold text-sm overflow-hidden border border-gray-900 shrink-0">
+                {user?.avatar ? (
+                  <img src={user.avatar} alt="Avatar" className="w-full h-full object-cover" />
+                ) : (
+                  <span>{user?.firstName?.[0] || 'U'}{user?.lastName?.[0] || ''}</span>
+                )}
+              </div>
+              <div className="min-w-0">
+                <h3 className="font-bold text-sm text-gray-900 truncate">{fullName}</h3>
+                {user?.username && (
+                  <p className="text-[11px] text-indigo-600 font-semibold truncate">@{user.username}</p>
+                )}
+                {user?.isVerified ? (
+                  <span className="inline-block mt-0.5 text-[10px] text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full font-semibold">
+                    Verified ✓
+                  </span>
+                ) : (
+                  <span className="inline-block mt-0.5 text-[10px] text-gray-600 bg-gray-200/80 px-2 py-0.5 rounded-full font-semibold">
+                    Unverified
+                  </span>
+                )}
+              </div>
             </div>
-            <div className="min-w-0">
-              <h3 className="font-bold text-sm text-gray-900 truncate">{fullName}</h3>
-              {user?.username && (
-                <p className="text-[11px] text-indigo-600 font-semibold truncate">@{user.username}</p>
-              )}
-              {user?.isVerified ? (
-                <span className="inline-block mt-0.5 text-[10px] text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full font-semibold">
-                  Verified ✓
-                </span>
-              ) : (
-                <span className="inline-block mt-0.5 text-[10px] text-gray-600 bg-gray-200/80 px-2 py-0.5 rounded-full font-semibold">
-                  Unverified
-                </span>
-              )}
-            </div>
+
+            {/* Mobile Compact Wallet Pill */}
+            <button
+              type="button"
+              onClick={() => {
+                setRechargeError('');
+                setShowRechargeModal(true);
+              }}
+              className="md:hidden shrink-0 inline-flex items-center gap-1.5 px-3 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-[11px] font-bold shadow-xs"
+            >
+              <Wallet className="w-3.5 h-3.5" />
+              <span>Rs {formatCompactAmount(escrowBalance)}</span>
+            </button>
           </div>
 
-          <nav className="space-y-1 text-xs font-medium text-gray-600">
+          <nav className="flex md:flex-col gap-1.5 md:gap-1 overflow-x-auto md:overflow-visible pb-1 md:pb-0 text-xs font-medium text-gray-600">
             <button
               onClick={() => handleTabChange('overview')}
-              className={`w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl transition-all ${
-                activeTab === 'overview' ? 'bg-gray-900 text-white font-semibold shadow-sm' : 'hover:bg-gray-100 hover:text-gray-900'
+              className={`shrink-0 md:w-full flex items-center gap-2 md:gap-2.5 px-3.5 py-2 md:py-2.5 rounded-xl whitespace-nowrap transition-all ${
+                activeTab === 'overview' ? 'bg-gray-900 text-white font-semibold shadow-sm' : 'bg-white md:bg-transparent border border-gray-200 md:border-transparent hover:bg-gray-100 hover:text-gray-900'
               }`}
             >
               <LayoutDashboard className="w-4 h-4" /> Overview
             </button>
             <button
               onClick={() => handleTabChange('rentals')}
-              className={`w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl transition-all ${
-                activeTab === 'rentals' ? 'bg-gray-900 text-white font-semibold shadow-sm' : 'hover:bg-gray-100 hover:text-gray-900'
+              className={`shrink-0 md:w-full flex items-center gap-2 md:gap-2.5 px-3.5 py-2 md:py-2.5 rounded-xl whitespace-nowrap transition-all ${
+                activeTab === 'rentals' ? 'bg-gray-900 text-white font-semibold shadow-sm' : 'bg-white md:bg-transparent border border-gray-200 md:border-transparent hover:bg-gray-100 hover:text-gray-900'
               }`}
             >
               <ShoppingBag className="w-4 h-4" /> My rentals ({recentActivities.length})
             </button>
             <button
               onClick={() => handleTabChange('listings')}
-              className={`w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl transition-all ${
-                activeTab === 'listings' ? 'bg-gray-900 text-white font-semibold shadow-sm' : 'hover:bg-gray-100 hover:text-gray-900'
+              className={`shrink-0 md:w-full flex items-center gap-2 md:gap-2.5 px-3.5 py-2 md:py-2.5 rounded-xl whitespace-nowrap transition-all ${
+                activeTab === 'listings' ? 'bg-gray-900 text-white font-semibold shadow-sm' : 'bg-white md:bg-transparent border border-gray-200 md:border-transparent hover:bg-gray-100 hover:text-gray-900'
               }`}
             >
               <List className="w-4 h-4" /> My listings ({userListings.length})
             </button>
             <button
               onClick={() => handleTabChange('reviews')}
-              className={`w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl transition-all ${
-                activeTab === 'reviews' ? 'bg-gray-900 text-white font-semibold shadow-sm' : 'hover:bg-gray-100 hover:text-gray-900'
+              className={`shrink-0 md:w-full flex items-center justify-between gap-2 px-3.5 py-2 md:py-2.5 rounded-xl whitespace-nowrap transition-all ${
+                activeTab === 'reviews' ? 'bg-gray-900 text-white font-semibold shadow-sm' : 'bg-white md:bg-transparent border border-gray-200 md:border-transparent hover:bg-gray-100 hover:text-gray-900'
               }`}
             >
-              <span className="flex items-center gap-2.5">
+              <span className="flex items-center gap-2 md:gap-2.5">
                 <Star className="w-4 h-4" /> Reviews ({totalReviewsCount})
               </span>
               {pendingReviewOrders.length > 0 && (
@@ -580,24 +595,24 @@ const Dashboard = () => {
             </button>
             <button
               onClick={() => handleTabChange('earnings')}
-              className={`w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl transition-all ${
-                activeTab === 'earnings' ? 'bg-gray-900 text-white font-semibold shadow-sm' : 'hover:bg-gray-100 hover:text-gray-900'
+              className={`shrink-0 md:w-full flex items-center gap-2 md:gap-2.5 px-3.5 py-2 md:py-2.5 rounded-xl whitespace-nowrap transition-all ${
+                activeTab === 'earnings' ? 'bg-gray-900 text-white font-semibold shadow-sm' : 'bg-white md:bg-transparent border border-gray-200 md:border-transparent hover:bg-gray-100 hover:text-gray-900'
               }`}
             >
               <DollarSign className="w-4 h-4" /> Earnings
             </button>
             <button
               onClick={() => handleTabChange('settings')}
-              className={`w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl transition-all ${
-                activeTab === 'settings' ? 'bg-gray-900 text-white font-semibold shadow-sm' : 'hover:bg-gray-100 hover:text-gray-900'
+              className={`shrink-0 md:w-full flex items-center gap-2 md:gap-2.5 px-3.5 py-2 md:py-2.5 rounded-xl whitespace-nowrap transition-all ${
+                activeTab === 'settings' ? 'bg-gray-900 text-white font-semibold shadow-sm' : 'bg-white md:bg-transparent border border-gray-200 md:border-transparent hover:bg-gray-100 hover:text-gray-900'
               }`}
             >
               <Settings className="w-4 h-4" /> Settings
             </button>
           </nav>
 
-          {/* Escrow Balance Widget */}
-          <div className="bg-indigo-50/80 border border-indigo-100 p-4 rounded-2xl text-xs space-y-2">
+          {/* Desktop Escrow Balance Widget */}
+          <div className="hidden md:block bg-indigo-50/80 border border-indigo-100 p-4 rounded-2xl text-xs space-y-2">
             <div className="flex items-center justify-between">
               <span className="text-[11px] text-indigo-700 font-medium flex items-center gap-1">
                 <ShieldCheck className="w-3.5 h-3.5 text-indigo-600" />
@@ -632,7 +647,7 @@ const Dashboard = () => {
         </div>
 
         {/* Right Main Panel */}
-        <div className="flex-1 min-w-0 p-6 lg:p-8 space-y-6">
+        <div className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 space-y-6">
           
           {/* TAB 1: OVERVIEW TAB */}
           {activeTab === 'overview' && (

@@ -48,31 +48,31 @@ const Landing = () => {
     <div className="space-y-16 pb-16">
       
       {/* NATIVE LANDING TOP BAR */}
-      <header className="max-w-7xl mx-auto px-4 lg:px-8 py-6 flex items-center justify-between">
-        <Link to="/" className="flex items-center gap-2 font-bold text-xl tracking-tight text-gray-900">
-          <div className="w-9 h-9 rounded-xl bg-gray-900 text-white flex items-center justify-center shadow-md">
-            <Zap className="w-5 h-5 fill-white" />
+      <header className="max-w-7xl mx-auto px-3 sm:px-4 lg:px-8 py-4 sm:py-6 flex items-center justify-between gap-2">
+        <Link to="/" className="flex items-center gap-2 font-bold text-lg sm:text-xl tracking-tight text-gray-900 shrink-0">
+          <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gray-900 text-white flex items-center justify-center shadow-md">
+            <Zap className="w-4 h-4 sm:w-5 sm:h-5 fill-white" />
           </div>
-          <span className="text-2xl font-extrabold tracking-tight">RentEdge</span>
+          <span className="text-lg sm:text-2xl font-extrabold tracking-tight">RentEdge</span>
         </Link>
 
-        <div className="flex items-center gap-3 text-xs font-semibold">
+        <div className="flex items-center gap-1.5 sm:gap-3 text-[11px] sm:text-xs font-semibold shrink-0">
           <Link
             to="/login"
-            className="text-gray-700 hover:text-gray-900 px-4 py-2 rounded-xl hover:bg-gray-200/60 transition-colors"
+            className="text-gray-700 hover:text-gray-900 px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-xl hover:bg-gray-200/60 transition-colors"
           >
             Sign in
           </Link>
           <Link
             to="/admin-login"
-            className="inline-flex items-center gap-1.5 text-indigo-700 hover:text-indigo-900 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 px-4 py-2 rounded-xl transition-colors"
+            className="inline-flex items-center gap-1 sm:gap-1.5 text-gray-800 hover:text-black bg-white hover:bg-gray-100 border border-gray-200 px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-xl transition-colors"
           >
             <ShieldCheck className="w-3.5 h-3.5" />
             <span>Admin</span>
           </Link>
           <Link
             to="/signup"
-            className="bg-gray-900 hover:bg-black text-white px-5 py-2.5 rounded-xl font-semibold transition-all shadow-md"
+            className="bg-gray-900 hover:bg-black text-white px-3 sm:px-5 py-1.5 sm:py-2.5 rounded-xl font-semibold transition-all shadow-md"
           >
             Sign up
           </Link>

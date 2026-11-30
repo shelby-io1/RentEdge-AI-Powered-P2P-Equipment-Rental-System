@@ -63,7 +63,7 @@ const ChatbotWidget = () => {
       )}
 
       {isOpen && (
-        <div className="w-80 sm:w-96 bg-white rounded-2xl shadow-2xl border border-gray-200 overflow-hidden flex flex-col h-[480px]">
+        <div className="w-[calc(100vw-2rem)] sm:w-96 bg-white rounded-2xl shadow-2xl border border-gray-200 overflow-hidden flex flex-col h-[480px] max-h-[calc(100vh-6rem)]">
           
           {/* Header */}
           <div className="bg-indigo-600 text-white p-4 flex items-center justify-between">

@@ -2,7 +2,7 @@ import React, { useState, useContext, useEffect, useRef, useCallback } from 'rea
 import { Link, useLocation } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
 import {
-  Send, Search, Check, CheckCheck, MessageSquare, Plus, X, Loader2
+  Send, Search, Check, CheckCheck, MessageSquare, Plus, X, Loader2, ArrowLeft
 } from 'lucide-react';
 import axios from 'axios';
 
@@ -279,11 +279,15 @@ const Messages = () => {
   const activeItemTitle = attachedEquipment?.title || activeContact?.itemTitle || '';
 
   return (
-    <div className="w-full px-3 sm:px-5 py-3">
-      <div className="bg-white rounded-3xl border border-gray-200 overflow-hidden shadow-sm flex flex-col md:flex-row h-[calc(100vh-88px)] min-h-[480px]">
+    <div className="w-full px-2 sm:px-5 py-2 sm:py-3">
+      <div className="bg-white rounded-2xl sm:rounded-3xl border border-gray-200 overflow-hidden shadow-sm flex flex-col md:flex-row h-[calc(100vh-76px)] sm:h-[calc(100vh-88px)] min-h-[460px]">
         
-        {/* Left Side: Contact List */}
-        <div className="w-full md:w-[320px] lg:w-[360px] shrink-0 max-h-56 md:max-h-none border-b md:border-b-0 md:border-r border-gray-200 bg-gray-50/50 flex flex-col min-h-0">
+        {/* Left Side: Contact List (hidden on mobile when a chat is open) */}
+        <div
+          className={`w-full md:w-[320px] lg:w-[360px] shrink-0 border-r-0 md:border-r border-gray-200 bg-gray-50/50 flex-col min-h-0 flex-1 md:flex-none ${
+            activeContact ? 'hidden md:flex' : 'flex'
+          }`}
+        >
           
           <div className="p-4 border-b border-gray-200 space-y-3">
             <div className="flex items-center justify-between gap-2">
@@ -410,40 +414,59 @@ const Messages = () => {
 
         </div>
 
-        {/* Right Side: Chat Window */}
-        <div className="flex-1 min-w-0 flex flex-col justify-between bg-white min-h-0">
+        {/* Right Side: Chat Window (full-screen on mobile when a chat is open) */}
+        <div
+          className={`flex-1 min-w-0 flex-col justify-between bg-white min-h-0 ${
+            activeContact ? 'flex' : 'hidden md:flex'
+          }`}
+        >
           
           {activeContact ? (
             <>
               {/* Chat Header */}
-              <div className="p-4 border-b border-gray-200 flex items-center justify-between bg-white shrink-0">
-                <Link
-                  to={`/user/${activeContact.id}`}
-                  className="flex items-center gap-3 min-w-0 group"
-                >
-                  <div className="w-9 h-9 rounded-full bg-gray-900 text-white flex items-center justify-center font-bold text-xs overflow-hidden shrink-0 group-hover:ring-2 group-hover:ring-gray-900 group-hover:ring-offset-1 transition-all">
-                    {activeContact.avatarUrl ? (
-                      <img src={activeContact.avatarUrl} alt={activeContact.name} className="w-full h-full object-cover" />
-                    ) : (
-                      <span>{activeContact.initials}</span>
-                    )}
-                  </div>
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <h3 className="font-bold text-xs text-gray-900 truncate group-hover:underline">{activeContact.name}</h3>
-                      {activeContact.username && (
-                        <span className="text-[11px] text-indigo-600 font-semibold group-hover:underline">@{activeContact.username}</span>
+              <div className="p-3 sm:p-4 border-b border-gray-200 flex items-center justify-between gap-2 bg-white shrink-0">
+                <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActiveContactId(null);
+                      setDraftContact(null);
+                      setAttachedEquipment(null);
+                    }}
+                    aria-label="Back to conversations"
+                    className="md:hidden p-2 -ml-1 rounded-xl text-gray-600 hover:text-gray-900 hover:bg-gray-100 shrink-0 transition-colors"
+                  >
+                    <ArrowLeft className="w-4 h-4" />
+                  </button>
+
+                  <Link
+                    to={`/user/${activeContact.id}`}
+                    className="flex items-center gap-2.5 sm:gap-3 min-w-0 group"
+                  >
+                    <div className="w-9 h-9 rounded-full bg-gray-900 text-white flex items-center justify-center font-bold text-xs overflow-hidden shrink-0 group-hover:ring-2 group-hover:ring-gray-900 group-hover:ring-offset-1 transition-all">
+                      {activeContact.avatarUrl ? (
+                        <img src={activeContact.avatarUrl} alt={activeContact.name} className="w-full h-full object-cover" />
+                      ) : (
+                        <span>{activeContact.initials}</span>
                       )}
                     </div>
-                    {activeItemTitle ? (
-                      <p className="text-[11px] text-gray-500 font-medium truncate">Re: {activeItemTitle}</p>
-                    ) : (
-                      <p className="text-[11px] text-gray-400">View profile · Direct Message</p>
-                    )}
-                  </div>
-                </Link>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <h3 className="font-bold text-xs text-gray-900 truncate group-hover:underline">{activeContact.name}</h3>
+                        {activeContact.username && (
+                          <span className="text-[11px] text-indigo-600 font-semibold group-hover:underline">@{activeContact.username}</span>
+                        )}
+                      </div>
+                      {activeItemTitle ? (
+                        <p className="text-[11px] text-gray-500 font-medium truncate">Re: {activeItemTitle}</p>
+                      ) : (
+                        <p className="text-[11px] text-gray-400">View profile · Direct Message</p>
+                      )}
+                    </div>
+                  </Link>
+                </div>
 
-                <span className="text-[10px] bg-emerald-50 text-emerald-700 font-semibold px-2.5 py-1 rounded-full border border-emerald-200 shrink-0">
+                <span className="hidden sm:inline-flex text-[10px] bg-emerald-50 text-emerald-700 font-semibold px-2.5 py-1 rounded-full border border-emerald-200 shrink-0">
                   Escrow Protected Chat 🔒
                 </span>
               </div>

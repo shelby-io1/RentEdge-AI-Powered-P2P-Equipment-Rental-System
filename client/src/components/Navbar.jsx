@@ -58,11 +58,11 @@ const Navbar = ({ setSearchTerm }) => {
   const isMessages = location.pathname === '/messages';
 
   return (
-    <header className="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-gray-200 px-4 lg:px-8 py-3">
-      <div className="w-full flex items-center justify-between gap-4">
+    <header className="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-gray-200 px-3 sm:px-4 lg:px-8 py-2.5 sm:py-3">
+      <div className="w-full flex items-center justify-between gap-2 sm:gap-4">
         
         {/* Brand Logo */}
-        <Link to={user ? '/home' : '/'} className="flex items-center gap-2 font-bold text-xl tracking-tight text-gray-900 shrink-0">
+        <Link to={user ? '/home' : '/'} className="flex items-center gap-2 font-bold text-lg sm:text-xl tracking-tight text-gray-900 shrink-0">
           <div className="w-8 h-8 rounded-lg bg-gray-900 text-white flex items-center justify-center shadow-sm">
             <Zap className="w-4 h-4 fill-white" />
           </div>
@@ -71,22 +71,26 @@ const Navbar = ({ setSearchTerm }) => {
 
         {/* Navigation Links */}
         {user ? (
-          <div className="flex items-center gap-1.5 sm:gap-2 text-xs font-semibold">
+          <div className="flex items-center gap-1 sm:gap-2 text-xs font-semibold">
             <Link
               to="/home"
-              className={`flex items-center gap-1.5 px-3.5 py-2 rounded-full transition-colors ${
+              title="Home"
+              aria-label="Home"
+              className={`flex items-center gap-1.5 px-2.5 sm:px-3.5 py-2 rounded-full transition-colors ${
                 isHome
                   ? 'bg-gray-900 text-white shadow-2xs'
                   : 'text-gray-700 hover:text-gray-900 hover:bg-gray-100'
               }`}
             >
-              <HomeIcon className="w-3.5 h-3.5" />
-              <span>Home</span>
+              <HomeIcon className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
+              <span className="hidden sm:inline">Home</span>
             </Link>
 
             <Link
               to="/dashboard"
-              className={`flex items-center gap-2 pl-1.5 pr-3.5 py-1.5 rounded-full transition-colors ${
+              title="Profile"
+              aria-label="Profile"
+              className={`flex items-center gap-2 p-1.5 sm:pl-1.5 sm:pr-3.5 sm:py-1.5 rounded-full transition-colors ${
                 isProfile
                   ? 'bg-gray-900 text-white shadow-2xs'
                   : 'text-gray-700 hover:text-gray-900 hover:bg-gray-100'
@@ -101,21 +105,23 @@ const Navbar = ({ setSearchTerm }) => {
                   <span>{user.firstName?.[0] || 'U'}{user.lastName?.[0] || ''}</span>
                 )}
               </span>
-              <span>Profile</span>
+              <span className="hidden sm:inline">Profile</span>
             </Link>
 
             <Link
               to="/messages"
-              className={`relative flex items-center gap-1.5 px-3.5 py-2 rounded-full transition-colors ${
+              title="Messages"
+              aria-label="Messages"
+              className={`relative flex items-center gap-1.5 px-2.5 sm:px-3.5 py-2 rounded-full transition-colors ${
                 isMessages
                   ? 'bg-gray-900 text-white shadow-2xs'
                   : 'text-gray-700 hover:text-gray-900 hover:bg-gray-100'
               }`}
             >
-              <MessageSquare className="w-3.5 h-3.5" />
-              <span>Message</span>
+              <MessageSquare className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
+              <span className="hidden sm:inline">Message</span>
               {unreadCount > 0 && (
-                <span className="ml-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-red-600 text-white text-[10px] font-bold flex items-center justify-center leading-none">
+                <span className="sm:ml-0.5 min-w-[17px] h-[17px] px-1 rounded-full bg-red-600 text-white text-[10px] font-bold flex items-center justify-center leading-none">
                   {unreadCount > 99 ? '99+' : unreadCount}
                 </span>
               )}
@@ -123,30 +129,32 @@ const Navbar = ({ setSearchTerm }) => {
 
             <button
               onClick={handleLogout}
-              className="flex items-center gap-1.5 text-red-600 hover:text-red-700 hover:bg-red-50 px-3.5 py-2 rounded-full transition-colors"
+              title="Logout"
+              aria-label="Logout"
+              className="flex items-center gap-1.5 text-red-600 hover:text-red-700 hover:bg-red-50 px-2.5 sm:px-3.5 py-2 rounded-full transition-colors"
             >
-              <LogOut className="w-3.5 h-3.5" />
-              <span>Logout</span>
+              <LogOut className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
+              <span className="hidden sm:inline">Logout</span>
             </button>
           </div>
         ) : (
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2">
             <Link
               to="/login"
-              className="text-gray-700 hover:text-gray-900 px-3.5 py-1.5 rounded-full font-medium hover:bg-gray-100 transition-colors text-xs"
+              className="text-gray-700 hover:text-gray-900 px-2.5 sm:px-3.5 py-1.5 rounded-full font-medium hover:bg-gray-100 transition-colors text-xs"
             >
               Sign in
             </Link>
             <Link
               to="/admin-login"
-              className="inline-flex items-center gap-1 text-indigo-700 hover:text-indigo-900 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 px-3.5 py-1.5 rounded-full font-semibold transition-colors text-xs"
+              className="inline-flex items-center gap-1 text-gray-800 hover:text-black bg-gray-100 hover:bg-gray-200 border border-gray-200 px-2.5 sm:px-3.5 py-1.5 rounded-full font-semibold transition-colors text-xs"
             >
               <ShieldCheck className="w-3.5 h-3.5" />
-              <span>Admin</span>
+              <span className="hidden xs:inline sm:inline">Admin</span>
             </Link>
             <Link
               to="/signup"
-              className="bg-gray-900 hover:bg-black text-white px-4 py-2 rounded-full font-medium transition-colors shadow-2xs text-xs"
+              className="bg-gray-900 hover:bg-black text-white px-3 sm:px-4 py-1.5 sm:py-2 rounded-full font-medium transition-colors shadow-2xs text-xs"
             >
               Sign up
             </Link>

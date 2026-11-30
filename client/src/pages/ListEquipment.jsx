@@ -292,9 +292,9 @@ const ListEquipment = () => {
           </div>
 
           {/* Category Picker */}
-          <div className="bg-white rounded-3xl border border-gray-200 p-6 space-y-3">
+          <div className="bg-white rounded-3xl border border-gray-200 p-5 sm:p-6 space-y-3">
             <h3 className="font-bold text-xs text-gray-900">Category</h3>
-            <div className="grid grid-cols-3 gap-2 text-xs">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
               {categories.map((cat) => (
                 <button
                   type="button"
@@ -307,14 +307,14 @@ const ListEquipment = () => {
                   }`}
                 >
                   <span>{cat.icon}</span>
-                  <span>{cat.name}</span>
+                  <span className="truncate">{cat.name}</span>
                 </button>
               ))}
             </div>
           </div>
 
           {/* Details Form */}
-          <div className="bg-white rounded-3xl border border-gray-200 p-6 space-y-4 text-xs">
+          <div className="bg-white rounded-3xl border border-gray-200 p-5 sm:p-6 space-y-4 text-xs">
             <h3 className="font-bold text-xs text-gray-900">Details</h3>
             
             <div>
@@ -352,12 +352,12 @@ const ListEquipment = () => {
           </div>
 
           {/* Pricing Form */}
-          <div className="bg-white rounded-3xl border border-gray-200 p-6 space-y-4 text-xs">
+          <div className="bg-white rounded-3xl border border-gray-200 p-5 sm:p-6 space-y-4 text-xs">
             <h3 className="font-bold text-xs text-gray-900">Pricing</h3>
 
-            <div className="flex items-center justify-between gap-4">
+            <div className="flex items-center justify-between gap-3">
               <label className="text-gray-600 font-medium">Per day</label>
-              <div className="flex items-center gap-2 w-48">
+              <div className="flex items-center gap-2 w-36 sm:w-48">
                 <span className="text-gray-400 font-semibold">Rs</span>
                 <input
                   type="number"
@@ -369,9 +369,9 @@ const ListEquipment = () => {
               </div>
             </div>
 
-            <div className="flex items-center justify-between gap-4">
+            <div className="flex items-center justify-between gap-3">
               <label className="text-gray-600 font-medium">Per week</label>
-              <div className="flex items-center gap-2 w-48">
+              <div className="flex items-center gap-2 w-36 sm:w-48">
                 <span className="text-gray-400 font-semibold">Rs</span>
                 <input
                   type="number"
@@ -383,9 +383,9 @@ const ListEquipment = () => {
               </div>
             </div>
 
-            <div className="flex items-center justify-between gap-4">
+            <div className="flex items-center justify-between gap-3">
               <label className="text-gray-600 font-medium">Security deposit</label>
-              <div className="flex items-center gap-2 w-48">
+              <div className="flex items-center gap-2 w-36 sm:w-48">
                 <span className="text-gray-400 font-semibold">Rs</span>
                 <input
                   type="number"

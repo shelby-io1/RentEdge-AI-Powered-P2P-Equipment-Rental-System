@@ -34,11 +34,11 @@ const AdminLogin = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 bg-[#F5F5F3] relative">
+    <div className="min-h-screen flex items-center justify-center px-4 pt-20 pb-8 sm:py-4 bg-[#F5F5F3] relative">
       {/* Top Left Back Arrow Button */}
       <Link
         to="/"
-        className="absolute top-6 left-6 sm:top-8 sm:left-8 flex items-center gap-2 px-3.5 py-2 rounded-full bg-white/80 backdrop-blur-md hover:bg-white text-gray-700 hover:text-gray-900 border border-gray-200/80 shadow-2xs transition-all text-xs font-semibold group"
+        className="absolute top-5 left-4 sm:top-8 sm:left-8 flex items-center gap-2 px-3.5 py-2 rounded-full bg-white/80 backdrop-blur-md hover:bg-white text-gray-700 hover:text-gray-900 border border-gray-200/80 shadow-2xs transition-all text-xs font-semibold group"
       >
         <ArrowLeft className="w-4 h-4 group-hover:-translate-x-0.5 transition-transform" />
         <span>Back to Home</span>
