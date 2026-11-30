@@ -552,7 +552,7 @@ const AdminDashboard = () => {
               }}
               className={`w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl transition-all ${
                 isActive
-                  ? 'bg-white text-gray-900 font-semibold shadow-2xs border border-gray-200'
+                  ? 'bg-gray-900 text-white font-semibold shadow-sm'
                   : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
               }`}
             >
@@ -564,9 +564,9 @@ const AdminDashboard = () => {
                 <span
                   className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
                     item.alert
-                      ? 'bg-red-600 text-white'
+                      ? 'bg-red-500 text-white'
                       : isActive
-                        ? 'bg-gray-900 text-white'
+                        ? 'bg-white/20 text-white'
                         : 'bg-gray-200/80 text-gray-700'
                   }`}
                 >

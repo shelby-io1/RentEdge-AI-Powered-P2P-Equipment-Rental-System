@@ -536,7 +536,7 @@ const Dashboard = () => {
             <button
               onClick={() => handleTabChange('overview')}
               className={`w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl transition-all ${
-                activeTab === 'overview' ? 'bg-white text-gray-900 font-semibold shadow-2xs border border-gray-200' : 'hover:bg-gray-100'
+                activeTab === 'overview' ? 'bg-gray-900 text-white font-semibold shadow-sm' : 'hover:bg-gray-100 hover:text-gray-900'
               }`}
             >
               <LayoutDashboard className="w-4 h-4" /> Overview
@@ -544,7 +544,7 @@ const Dashboard = () => {
             <button
               onClick={() => handleTabChange('rentals')}
               className={`w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl transition-all ${
-                activeTab === 'rentals' ? 'bg-white text-gray-900 font-semibold shadow-2xs border border-gray-200' : 'hover:bg-gray-100'
+                activeTab === 'rentals' ? 'bg-gray-900 text-white font-semibold shadow-sm' : 'hover:bg-gray-100 hover:text-gray-900'
               }`}
             >
               <ShoppingBag className="w-4 h-4" /> My rentals ({recentActivities.length})
@@ -552,7 +552,7 @@ const Dashboard = () => {
             <button
               onClick={() => handleTabChange('listings')}
               className={`w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl transition-all ${
-                activeTab === 'listings' ? 'bg-white text-gray-900 font-semibold shadow-2xs border border-gray-200' : 'hover:bg-gray-100'
+                activeTab === 'listings' ? 'bg-gray-900 text-white font-semibold shadow-sm' : 'hover:bg-gray-100 hover:text-gray-900'
               }`}
             >
               <List className="w-4 h-4" /> My listings ({userListings.length})
@@ -560,14 +560,20 @@ const Dashboard = () => {
             <button
               onClick={() => handleTabChange('reviews')}
               className={`w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl transition-all ${
-                activeTab === 'reviews' ? 'bg-white text-gray-900 font-semibold shadow-2xs border border-gray-200' : 'hover:bg-gray-100'
+                activeTab === 'reviews' ? 'bg-gray-900 text-white font-semibold shadow-sm' : 'hover:bg-gray-100 hover:text-gray-900'
               }`}
             >
               <span className="flex items-center gap-2.5">
                 <Star className="w-4 h-4" /> Reviews ({totalReviewsCount})
               </span>
               {pendingReviewOrders.length > 0 && (
-                <span className="text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200 px-1.5 py-0.5 rounded-full">
+                <span
+                  className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full ${
+                    activeTab === 'reviews'
+                      ? 'bg-amber-400 text-gray-900'
+                      : 'bg-amber-100 text-amber-800 border border-amber-200'
+                  }`}
+                >
                   {pendingReviewOrders.length} pending
                 </span>
               )}
@@ -575,7 +581,7 @@ const Dashboard = () => {
             <button
               onClick={() => handleTabChange('earnings')}
               className={`w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl transition-all ${
-                activeTab === 'earnings' ? 'bg-white text-gray-900 font-semibold shadow-2xs border border-gray-200' : 'hover:bg-gray-100'
+                activeTab === 'earnings' ? 'bg-gray-900 text-white font-semibold shadow-sm' : 'hover:bg-gray-100 hover:text-gray-900'
               }`}
             >
               <DollarSign className="w-4 h-4" /> Earnings
@@ -583,7 +589,7 @@ const Dashboard = () => {
             <button
               onClick={() => handleTabChange('settings')}
               className={`w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl transition-all ${
-                activeTab === 'settings' ? 'bg-white text-gray-900 font-semibold shadow-2xs border border-gray-200' : 'hover:bg-gray-100'
+                activeTab === 'settings' ? 'bg-gray-900 text-white font-semibold shadow-sm' : 'hover:bg-gray-100 hover:text-gray-900'
               }`}
             >
               <Settings className="w-4 h-4" /> Settings
