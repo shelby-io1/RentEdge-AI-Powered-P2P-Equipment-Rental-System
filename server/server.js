@@ -636,7 +636,7 @@ app.get('/api/users/:id/public', async (req, res) => {
     const settings = user.publicProfileSettings || {};
 
     const [equipment, reviews] = await Promise.all([
-      Equipment.find({ owner: user._id }).sort({ createdAt: -1, _id: -1 }),
+      Equipment.find({ owner: user._id, isPaused: { $ne: true } }).sort({ createdAt: -1, _id: -1 }),
       Review.find({ reviewee: user._id, isPublished: true })
         .populate('reviewer', 'firstName middleName lastName username avatar')
         .populate('equipment', 'title')
@@ -672,6 +672,35 @@ app.get('/api/users/:id/public', async (req, res) => {
   }
 });
 
+// Helper to verify authenticated user from Bearer JWT
+const getAuthenticatedActor = (req) => {
+  const authHeader = req.headers.authorization || '';
+  if (!authHeader.startsWith('Bearer ')) return null;
+  try {
+    return jwt.verify(authHeader.slice(7), JWT_SECRET);
+  } catch {
+    return null;
+  }
+};
+
+const ACTIVE_BOOKING_STATUSES = [
+  'requested',
+  'approved',
+  'escrow_paid',
+  'active',
+  'pending_return',
+  'disputed'
+];
+
+const CATEGORY_ICON_MAP = {
+  Photography: '📷',
+  'Power tools': '🔧',
+  Generators: '⚡',
+  Construction: '🏗️',
+  'Audio / AV': '🎙️',
+  Tech: '💻'
+};
+
 // EQUIPMENT ENDPOINTS
 app.get('/api/equipment', async (req, res) => {
   try {
@@ -684,6 +713,9 @@ app.get('/api/equipment', async (req, res) => {
 
     if (owner) {
       query.owner = owner;
+    } else {
+      // Hide paused listings from public marketplace browse
+      query.isPaused = { $ne: true };
     }
 
     if (search && search.trim() !== '') {
@@ -756,6 +788,169 @@ app.post('/api/equipment', async (req, res) => {
       isVerifiedOwner
     });
     res.status(201).json(equipment);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+});
+
+// OWNER EDIT EQUIPMENT LISTING
+app.put('/api/equipment/:id', async (req, res) => {
+  try {
+    const actor = getAuthenticatedActor(req);
+    if (!actor) {
+      return res.status(401).json({ message: 'Authentication required to edit a listing.' });
+    }
+
+    const equipment = await Equipment.findById(req.params.id);
+    if (!equipment) {
+      return res.status(404).json({ message: 'Equipment listing not found.' });
+    }
+
+    if (String(equipment.owner) !== String(actor.id) && actor.role !== 'admin') {
+      return res.status(403).json({ message: 'You can only edit your own equipment listings.' });
+    }
+
+    const { title, category, description, dailyRate, weeklyRate, securityDeposit, location } = req.body;
+
+    if (title !== undefined) {
+      const trimmedTitle = String(title).trim();
+      if (!trimmedTitle) {
+        return res.status(400).json({ message: 'Equipment title cannot be empty.' });
+      }
+      equipment.title = trimmedTitle;
+    }
+
+    if (category !== undefined) {
+      if (!CATEGORY_ICON_MAP[category]) {
+        return res.status(400).json({ message: 'Invalid equipment category.' });
+      }
+      equipment.category = category;
+      equipment.icon = CATEGORY_ICON_MAP[category];
+    }
+
+    if (description !== undefined) {
+      const trimmedDesc = String(description).trim();
+      if (!trimmedDesc) {
+        return res.status(400).json({ message: 'Description cannot be empty.' });
+      }
+      equipment.description = trimmedDesc;
+    }
+
+    if (dailyRate !== undefined) {
+      const rate = Number(dailyRate);
+      if (!Number.isFinite(rate) || rate <= 0) {
+        return res.status(400).json({ message: 'Daily rate must be a positive number.' });
+      }
+      equipment.dailyRate = rate;
+    }
+
+    if (weeklyRate !== undefined) {
+      const wRate = Number(weeklyRate);
+      if (!Number.isFinite(wRate) || wRate <= 0) {
+        return res.status(400).json({ message: 'Weekly rate must be a positive number.' });
+      }
+      equipment.weeklyRate = wRate;
+    }
+
+    if (securityDeposit !== undefined) {
+      const dep = Number(securityDeposit);
+      if (!Number.isFinite(dep) || dep < 0) {
+        return res.status(400).json({ message: 'Security deposit cannot be negative.' });
+      }
+      equipment.securityDeposit = dep;
+    }
+
+    if (location !== undefined) {
+      const addressStr = typeof location === 'string' ? location.trim() : String(location.address || '').trim();
+      if (addressStr) {
+        equipment.location = {
+          ...(equipment.location?.toObject ? equipment.location.toObject() : equipment.location || {}),
+          address: addressStr,
+          city: (typeof location === 'object' && location.city)
+            ? String(location.city).trim()
+            : (addressStr.split(',').pop()?.trim() || equipment.location?.city || 'Lahore')
+        };
+      }
+    }
+
+    await equipment.save();
+    const populated = await Equipment.findById(equipment._id)
+      .populate('owner', 'firstName middleName lastName username isVerified avgRating');
+
+    res.json({ message: 'Listing updated successfully.', equipment: populated });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+});
+
+// OWNER PAUSE / RESUME EQUIPMENT LISTING
+app.put('/api/equipment/:id/pause', async (req, res) => {
+  try {
+    const actor = getAuthenticatedActor(req);
+    if (!actor) {
+      return res.status(401).json({ message: 'Authentication required to update listing status.' });
+    }
+
+    const equipment = await Equipment.findById(req.params.id);
+    if (!equipment) {
+      return res.status(404).json({ message: 'Equipment listing not found.' });
+    }
+
+    if (String(equipment.owner) !== String(actor.id) && actor.role !== 'admin') {
+      return res.status(403).json({ message: 'You can only pause or resume your own listings.' });
+    }
+
+    equipment.isPaused = typeof req.body?.isPaused === 'boolean'
+      ? req.body.isPaused
+      : !equipment.isPaused;
+    await equipment.save();
+
+    const populated = await Equipment.findById(equipment._id)
+      .populate('owner', 'firstName middleName lastName username isVerified avgRating');
+
+    res.json({
+      message: equipment.isPaused
+        ? 'Listing paused. It is now hidden from the marketplace.'
+        : 'Listing resumed. It is now visible on the marketplace.',
+      equipment: populated
+    });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+});
+
+// OWNER PERMANENT DELETE EQUIPMENT LISTING (WITH ACTIVE BOOKING PROTECTION)
+app.delete('/api/equipment/:id', async (req, res) => {
+  try {
+    const actor = getAuthenticatedActor(req);
+    if (!actor) {
+      return res.status(401).json({ message: 'Authentication required to delete a listing.' });
+    }
+
+    const equipment = await Equipment.findById(req.params.id);
+    if (!equipment) {
+      return res.status(404).json({ message: 'Equipment listing not found.' });
+    }
+
+    if (String(equipment.owner) !== String(actor.id) && actor.role !== 'admin') {
+      return res.status(403).json({ message: 'You can only delete your own equipment listings.' });
+    }
+
+    const activeBookingsCount = await Booking.countDocuments({
+      equipment: equipment._id,
+      status: { $in: ACTIVE_BOOKING_STATUSES }
+    });
+
+    if (activeBookingsCount > 0) {
+      return res.status(409).json({
+        code: 'ACTIVE_BOOKING_EXISTS',
+        activeBookingsCount,
+        message: `Cannot delete permanently while ${activeBookingsCount} active booking(s) are in progress. Pause the listing instead until the rental completes.`
+      });
+    }
+
+    await Equipment.findByIdAndDelete(equipment._id);
+    res.json({ message: 'Listing deleted permanently.', deletedId: String(equipment._id) });
   } catch (error) {
     res.status(500).json({ message: error.message });
   }

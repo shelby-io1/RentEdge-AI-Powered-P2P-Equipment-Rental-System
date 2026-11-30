@@ -28,7 +28,8 @@ const EquipmentSchema = new mongoose.Schema({
   rating: { type: Number, default: 4.9 },
   totalReviews: { type: Number, default: 23 },
   isFeaturedForYou: { type: Boolean, default: false },
-  isVerifiedOwner: { type: Boolean, default: false }
+  isVerifiedOwner: { type: Boolean, default: false },
+  isPaused: { type: Boolean, default: false }
 }, { timestamps: true });
 
 EquipmentSchema.index({ 'location.coordinates': '2dsphere' });

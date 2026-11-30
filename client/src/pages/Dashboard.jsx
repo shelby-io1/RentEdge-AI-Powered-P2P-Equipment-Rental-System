@@ -2,9 +2,27 @@ import React, { useState, useContext, useEffect } from 'react';
 import { Link, useSearchParams, useNavigate } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
 import { 
-  LayoutDashboard, ShoppingBag, List, MessageSquare, DollarSign, Star, Settings, CheckCircle2, Clock, AlertCircle, PlusCircle, Search, ShieldCheck, Wallet, ArrowUpRight, Check, X, User as UserIcon, Edit3, Camera, Upload, Sparkles, ArrowRight, AtSign, Loader2, Mail, Lock, Eye, EyeOff, Calendar, MapPin, Truck, CreditCard, ExternalLink
+  LayoutDashboard, ShoppingBag, List, MessageSquare, DollarSign, Star, Settings, CheckCircle2, Clock, AlertCircle, PlusCircle, Search, ShieldCheck, Wallet, ArrowUpRight, Check, X, User as UserIcon, Edit3, Camera, Upload, Sparkles, ArrowRight, AtSign, Loader2, Mail, Lock, Eye, EyeOff, Calendar, MapPin, Truck, CreditCard, ExternalLink, PauseCircle, PlayCircle, Trash2
 } from 'lucide-react';
 import axios from 'axios';
+
+const LISTING_CATEGORIES = [
+  'Photography',
+  'Power tools',
+  'Generators',
+  'Construction',
+  'Audio / AV',
+  'Tech'
+];
+
+const ACTIVE_BOOKING_STATUSES = new Set([
+  'requested',
+  'approved',
+  'escrow_paid',
+  'active',
+  'pending_return',
+  'disputed'
+]);
 
 const getPersonName = (p) =>
   [p?.firstName, p?.middleName, p?.lastName].filter(Boolean).join(' ') || 'User';
@@ -45,6 +63,22 @@ const Dashboard = () => {
   const [userListings, setUserListings] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selectedOrder, setSelectedOrder] = useState(null);
+  const [selectedListing, setSelectedListing] = useState(null);
+  const [listingActiveImageIdx, setListingActiveImageIdx] = useState(0);
+  const [isEditingListing, setIsEditingListing] = useState(false);
+  const [editListingForm, setEditListingForm] = useState({
+    title: '',
+    category: 'Photography',
+    description: '',
+    location: '',
+    dailyRate: '',
+    weeklyRate: '',
+    securityDeposit: ''
+  });
+  const [listingActionLoading, setListingActionLoading] = useState(false);
+  const [listingFeedback, setListingFeedback] = useState('');
+  const [listingError, setListingError] = useState('');
+  const [confirmDeleteListing, setConfirmDeleteListing] = useState(false);
   const [reviewsData, setReviewsData] = useState({ received: [], posted: [] });
   const [reviewsSubTab, setReviewsSubTab] = useState('received'); // 'received' | 'posted'
 
@@ -335,6 +369,135 @@ const Dashboard = () => {
       setRechargeSuccess(false);
       setShowRechargeModal(false);
     }, 1800);
+  };
+
+  // Listing management modal helpers
+  const getListingBookingStats = (equipmentId) => {
+    const eqIdStr = String(equipmentId || '');
+    const matching = recentActivities.filter((act) => {
+      const actEqId = String(act.equipment?._id || act.equipment || '');
+      return actEqId && actEqId === eqIdStr;
+    });
+    const activeCount = matching.filter((act) => ACTIVE_BOOKING_STATUSES.has(act.status)).length;
+    const totalRevenue = matching
+      .filter((act) => act.status !== 'cancelled')
+      .reduce((sum, act) => sum + (Number(act.subtotal ?? act.totalAmount) || 0), 0);
+    return {
+      totalBookings: matching.length,
+      activeCount,
+      totalRevenue
+    };
+  };
+
+  const openListingModal = (item) => {
+    setSelectedListing(item);
+    setListingActiveImageIdx(0);
+    setIsEditingListing(false);
+    setConfirmDeleteListing(false);
+    setListingError('');
+    setListingFeedback('');
+  };
+
+  const closeListingModal = () => {
+    setSelectedListing(null);
+    setIsEditingListing(false);
+    setConfirmDeleteListing(false);
+    setListingError('');
+    setListingFeedback('');
+  };
+
+  const startEditListing = () => {
+    if (!selectedListing) return;
+    setEditListingForm({
+      title: selectedListing.title || '',
+      category: LISTING_CATEGORIES.includes(selectedListing.category) ? selectedListing.category : 'Photography',
+      description: selectedListing.description || '',
+      location: selectedListing.location?.address || selectedListing.location?.city || '',
+      dailyRate: String(selectedListing.dailyRate ?? ''),
+      weeklyRate: String(selectedListing.weeklyRate ?? ''),
+      securityDeposit: String(selectedListing.securityDeposit ?? 0)
+    });
+    setConfirmDeleteListing(false);
+    setListingError('');
+    setListingFeedback('');
+    setIsEditingListing(true);
+  };
+
+  const handleSaveListingEdit = async (e) => {
+    e.preventDefault();
+    if (!selectedListing || listingActionLoading) return;
+
+    setListingError('');
+    setListingFeedback('');
+    setListingActionLoading(true);
+    try {
+      const res = await axios.put(`/api/equipment/${selectedListing._id}`, {
+        title: editListingForm.title,
+        category: editListingForm.category,
+        description: editListingForm.description,
+        location: editListingForm.location,
+        dailyRate: Number(editListingForm.dailyRate),
+        weeklyRate: Number(editListingForm.weeklyRate),
+        securityDeposit: Number(editListingForm.securityDeposit || 0)
+      });
+      const updated = res.data?.equipment;
+      if (updated) {
+        setUserListings((prev) => prev.map((it) => (it._id === updated._id ? updated : it)));
+        setSelectedListing(updated);
+      }
+      setIsEditingListing(false);
+      setListingFeedback('Listing updated successfully.');
+    } catch (err) {
+      setListingError(err.response?.data?.message || 'Failed to update listing. Please try again.');
+    } finally {
+      setListingActionLoading(false);
+    }
+  };
+
+  const handleTogglePauseListing = async () => {
+    if (!selectedListing || listingActionLoading) return;
+
+    setListingError('');
+    setListingFeedback('');
+    setConfirmDeleteListing(false);
+    setListingActionLoading(true);
+    try {
+      const res = await axios.put(`/api/equipment/${selectedListing._id}/pause`, {
+        isPaused: !selectedListing.isPaused
+      });
+      const updated = res.data?.equipment;
+      if (updated) {
+        setUserListings((prev) => prev.map((it) => (it._id === updated._id ? updated : it)));
+        setSelectedListing(updated);
+      }
+      setListingFeedback(
+        res.data?.message ||
+          (!selectedListing.isPaused ? 'Listing paused.' : 'Listing is active again.')
+      );
+    } catch (err) {
+      setListingError(err.response?.data?.message || 'Failed to update listing status.');
+    } finally {
+      setListingActionLoading(false);
+    }
+  };
+
+  const handleDeleteListing = async () => {
+    if (!selectedListing || listingActionLoading) return;
+
+    setListingError('');
+    setListingFeedback('');
+    setListingActionLoading(true);
+    try {
+      await axios.delete(`/api/equipment/${selectedListing._id}`);
+      const deletedId = selectedListing._id;
+      setUserListings((prev) => prev.filter((it) => it._id !== deletedId));
+      closeListingModal();
+    } catch (err) {
+      setConfirmDeleteListing(false);
+      setListingError(err.response?.data?.message || 'Failed to delete listing.');
+    } finally {
+      setListingActionLoading(false);
+    }
   };
 
   return (
@@ -736,18 +899,59 @@ const Dashboard = () => {
 
               {userListings.length > 0 ? (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  {userListings.map((item) => (
-                    <div key={item._id} className="p-4 bg-white border border-gray-200 rounded-2xl flex items-center gap-3">
-                      <div className="w-14 h-14 bg-gray-100 rounded-xl overflow-hidden shrink-0 flex items-center justify-center">
-                        {item.images?.[0] ? <img src={item.images[0]} className="w-full h-full object-cover" /> : <span>📷</span>}
+                  {userListings.map((item) => {
+                    const stats = getListingBookingStats(item._id);
+                    return (
+                      <div
+                        key={item._id}
+                        role="button"
+                        tabIndex={0}
+                        onClick={() => openListingModal(item)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            openListingModal(item);
+                          }
+                        }}
+                        className="p-4 bg-white border border-gray-200 hover:border-gray-400 hover:shadow-sm rounded-2xl flex items-center gap-3.5 cursor-pointer transition-all group text-left"
+                      >
+                        <div className="w-16 h-16 bg-gray-100 rounded-xl overflow-hidden shrink-0 flex items-center justify-center text-2xl relative">
+                          {item.images?.[0] ? (
+                            <img src={item.images[0]} alt={item.title} className="w-full h-full object-cover" />
+                          ) : (
+                            <span>{item.icon || '📷'}</span>
+                          )}
+                        </div>
+                        <div className="min-w-0 flex-1 space-y-1">
+                          <h4 className="font-bold text-xs text-gray-900 truncate group-hover:text-black">
+                            {item.title}
+                          </h4>
+                          <p className="text-[11px] text-gray-500">
+                            Rs {Number(item.dailyRate || 0).toLocaleString()} / day · {item.category}
+                          </p>
+                          <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                            {item.isPaused ? (
+                              <span className="text-[10px] text-amber-800 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full font-semibold">
+                                Paused
+                              </span>
+                            ) : (
+                              <span className="text-[10px] text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full font-semibold">
+                                Active Listing
+                              </span>
+                            )}
+                            {stats.activeCount > 0 && (
+                              <span className="text-[10px] text-indigo-700 bg-indigo-50 border border-indigo-200 px-2 py-0.5 rounded-full font-semibold">
+                                {stats.activeCount} Active Rental{stats.activeCount > 1 ? 's' : ''}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                        <span className="text-[11px] text-gray-400 group-hover:text-gray-900 font-semibold shrink-0">
+                          Manage →
+                        </span>
                       </div>
-                      <div className="min-w-0 flex-1">
-                        <h4 className="font-bold text-xs text-gray-900 truncate">{item.title}</h4>
-                        <p className="text-[11px] text-gray-500 mt-0.5">Rs {item.dailyRate?.toLocaleString()} / day</p>
-                        <span className="text-[10px] text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded font-semibold">Active Listing</span>
-                      </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               ) : (
                 <div className="p-10 text-center bg-gray-50 rounded-2xl border border-dashed border-gray-200 space-y-3">
@@ -1833,6 +2037,366 @@ const Dashboard = () => {
                 )}
               </div>
 
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* MY EQUIPMENT LISTING DETAILS & MANAGEMENT MODAL */}
+      {selectedListing && (() => {
+        const stats = getListingBookingStats(selectedListing._id);
+        const images = Array.isArray(selectedListing.images) ? selectedListing.images : [];
+        const hasActiveBookings = stats.activeCount > 0;
+
+        return (
+          <div
+            className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto"
+            onClick={closeListingModal}
+          >
+            <div
+              className="bg-white rounded-3xl p-6 sm:p-7 max-w-lg w-full shadow-2xl border border-gray-100 relative my-8 space-y-5 max-h-[90vh] overflow-y-auto"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {/* Close Button */}
+              <button
+                type="button"
+                onClick={closeListingModal}
+                aria-label="Close listing details"
+                className="absolute top-5 right-5 p-1.5 text-gray-400 hover:text-gray-900 rounded-full hover:bg-gray-100 transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+
+              {/* Modal Header */}
+              <div className="pr-8 space-y-1.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-[10px] font-bold uppercase tracking-wider bg-gray-100 text-gray-700 px-2.5 py-0.5 rounded-full">
+                    {selectedListing.category || 'Equipment'}
+                  </span>
+                  {selectedListing.isPaused ? (
+                    <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200">
+                      Paused · Hidden from Marketplace
+                    </span>
+                  ) : (
+                    <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
+                      Active Listing
+                    </span>
+                  )}
+                </div>
+                <h3 className="font-bold text-lg text-gray-900 leading-snug">
+                  {isEditingListing ? 'Edit Equipment Listing' : selectedListing.title}
+                </h3>
+                {!isEditingListing && selectedListing.createdAt && (
+                  <p className="text-[11px] text-gray-400">
+                    Listed on {new Date(selectedListing.createdAt).toLocaleDateString()} · ID #{String(selectedListing._id).slice(-6).toUpperCase()}
+                  </p>
+                )}
+              </div>
+
+              {/* Feedback / Error Banners */}
+              {listingFeedback && (
+                <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-xs text-emerald-800 font-medium flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                  <span>{listingFeedback}</span>
+                </div>
+              )}
+
+              {listingError && (
+                <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-700 font-medium flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 text-red-600 shrink-0" />
+                  <span>{listingError}</span>
+                </div>
+              )}
+
+              {isEditingListing ? (
+                /* INLINE EDIT FORM */
+                <form onSubmit={handleSaveListingEdit} className="space-y-4 text-xs">
+                  <div>
+                    <label className="block text-gray-600 font-medium mb-1">Equipment Title</label>
+                    <input
+                      type="text"
+                      required
+                      value={editListingForm.title}
+                      onChange={(e) => setEditListingForm((prev) => ({ ...prev, title: e.target.value }))}
+                      className="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl focus:bg-white focus:border-gray-900 focus:outline-none"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-gray-600 font-medium mb-1">Category</label>
+                      <select
+                        value={editListingForm.category}
+                        onChange={(e) => setEditListingForm((prev) => ({ ...prev, category: e.target.value }))}
+                        className="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl focus:bg-white focus:border-gray-900 focus:outline-none"
+                      >
+                        {LISTING_CATEGORIES.map((cat) => (
+                          <option key={cat} value={cat}>{cat}</option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-gray-600 font-medium mb-1">Location</label>
+                      <input
+                        type="text"
+                        required
+                        value={editListingForm.location}
+                        onChange={(e) => setEditListingForm((prev) => ({ ...prev, location: e.target.value }))}
+                        placeholder="e.g. Gulberg III, Lahore"
+                        className="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl focus:bg-white focus:border-gray-900 focus:outline-none"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-gray-600 font-medium mb-1">Description</label>
+                    <textarea
+                      rows={3}
+                      required
+                      value={editListingForm.description}
+                      onChange={(e) => setEditListingForm((prev) => ({ ...prev, description: e.target.value }))}
+                      className="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl focus:bg-white focus:border-gray-900 focus:outline-none resize-none"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-3">
+                    <div>
+                      <label className="block text-gray-600 font-medium mb-1">Daily (Rs)</label>
+                      <input
+                        type="number"
+                        required
+                        min="1"
+                        value={editListingForm.dailyRate}
+                        onChange={(e) => setEditListingForm((prev) => ({ ...prev, dailyRate: e.target.value }))}
+                        className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl focus:bg-white focus:border-gray-900 focus:outline-none font-semibold"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-gray-600 font-medium mb-1">Weekly (Rs)</label>
+                      <input
+                        type="number"
+                        required
+                        min="1"
+                        value={editListingForm.weeklyRate}
+                        onChange={(e) => setEditListingForm((prev) => ({ ...prev, weeklyRate: e.target.value }))}
+                        className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl focus:bg-white focus:border-gray-900 focus:outline-none font-semibold"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-gray-600 font-medium mb-1">Deposit (Rs)</label>
+                      <input
+                        type="number"
+                        min="0"
+                        value={editListingForm.securityDeposit}
+                        onChange={(e) => setEditListingForm((prev) => ({ ...prev, securityDeposit: e.target.value }))}
+                        className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl focus:bg-white focus:border-gray-900 focus:outline-none font-semibold"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="flex gap-2.5 pt-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsEditingListing(false);
+                        setListingError('');
+                      }}
+                      disabled={listingActionLoading}
+                      className="flex-1 py-2.5 px-4 bg-gray-100 hover:bg-gray-200 text-gray-800 font-semibold rounded-xl transition-colors"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={listingActionLoading}
+                      className="flex-1 py-2.5 px-4 bg-gray-900 hover:bg-black text-white font-semibold rounded-xl shadow-sm transition-colors disabled:opacity-60"
+                    >
+                      {listingActionLoading ? 'Saving...' : 'Save Changes'}
+                    </button>
+                  </div>
+                </form>
+              ) : (
+                /* VIEW MODE */
+                <>
+                  {/* Equipment Photo & Gallery */}
+                  <div className="space-y-2.5">
+                    <div className="h-48 bg-[#EFEFEF] rounded-2xl border border-gray-200 overflow-hidden flex items-center justify-center relative">
+                      {images.length > 0 ? (
+                        <img
+                          src={images[listingActiveImageIdx] || images[0]}
+                          alt={selectedListing.title}
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <span className="text-5xl">{selectedListing.icon || '📷'}</span>
+                      )}
+                      {images.length > 1 && (
+                        <span className="absolute bottom-2.5 right-2.5 bg-black/70 text-white text-[10px] font-semibold px-2 py-0.5 rounded-full">
+                          {listingActiveImageIdx + 1} / {images.length}
+                        </span>
+                      )}
+                    </div>
+
+                    {images.length > 1 && (
+                      <div className="flex gap-2 overflow-x-auto pb-1">
+                        {images.map((imgUrl, idx) => (
+                          <button
+                            key={idx}
+                            type="button"
+                            onClick={() => setListingActiveImageIdx(idx)}
+                            className={`w-14 h-11 shrink-0 rounded-lg overflow-hidden border-2 transition-all ${
+                              listingActiveImageIdx === idx
+                                ? 'border-gray-900'
+                                : 'border-gray-200 opacity-70 hover:opacity-100'
+                            }`}
+                          >
+                            <img src={imgUrl} alt={`Thumbnail ${idx + 1}`} className="w-full h-full object-cover" />
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Active Booking Protection Notice */}
+                  {hasActiveBookings && (
+                    <div className="p-3 bg-amber-50 border border-amber-200 rounded-2xl text-[11px] text-amber-900 flex items-start gap-2">
+                      <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                      <span>
+                        <strong>{stats.activeCount} active rental{stats.activeCount > 1 ? 's' : ''} in progress.</strong>{' '}
+                        You can edit or pause this listing anytime, while permanent deletion is locked until active rentals complete.
+                      </span>
+                    </div>
+                  )}
+
+                  {/* Pricing & Stats Grid */}
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+                    <div className="p-3 bg-gray-50 border border-gray-200/80 rounded-xl">
+                      <span className="text-[10px] text-gray-500 block">Daily Rate</span>
+                      <span className="font-bold text-gray-900">Rs {Number(selectedListing.dailyRate || 0).toLocaleString()}</span>
+                    </div>
+                    <div className="p-3 bg-gray-50 border border-gray-200/80 rounded-xl">
+                      <span className="text-[10px] text-gray-500 block">Weekly Rate</span>
+                      <span className="font-bold text-gray-900">Rs {Number(selectedListing.weeklyRate || 0).toLocaleString()}</span>
+                    </div>
+                    <div className="p-3 bg-gray-50 border border-gray-200/80 rounded-xl">
+                      <span className="text-[10px] text-gray-500 block">Deposit</span>
+                      <span className="font-bold text-gray-900">Rs {Number(selectedListing.securityDeposit || 0).toLocaleString()}</span>
+                    </div>
+                    <div className="p-3 bg-gray-50 border border-gray-200/80 rounded-xl">
+                      <span className="text-[10px] text-gray-500 block">Bookings</span>
+                      <span className="font-bold text-gray-900">{stats.totalBookings}</span>
+                    </div>
+                  </div>
+
+                  {/* Details Summary */}
+                  <div className="p-4 bg-gray-50/70 border border-gray-200/80 rounded-2xl space-y-2.5 text-xs">
+                    <p className="text-gray-700 leading-relaxed">{selectedListing.description}</p>
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-gray-500 pt-1 border-t border-gray-200/70">
+                      <span className="flex items-center gap-1">
+                        <MapPin className="w-3.5 h-3.5 text-gray-400" />
+                        {selectedListing.location?.address || selectedListing.location?.city || 'Pakistan'}
+                      </span>
+                      <span className="flex items-center gap-1">
+                        <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+                        {selectedListing.rating || 4.9} ({selectedListing.totalReviews || 0} reviews)
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Permanent Delete Confirmation Box */}
+                  {confirmDeleteListing && (
+                    <div className="p-4 bg-red-50 border border-red-200 rounded-2xl space-y-3 text-xs">
+                      <div className="flex items-start gap-2 text-red-800">
+                        <Trash2 className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
+                        <div>
+                          <p className="font-bold">Delete this listing permanently?</p>
+                          <p className="text-[11px] text-red-700 mt-0.5">
+                            This will permanently remove <strong>{selectedListing.title}</strong> from RentEdge and cannot be undone.
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteListing(false)}
+                          disabled={listingActionLoading}
+                          className="flex-1 py-2 bg-white hover:bg-gray-50 text-gray-700 border border-gray-200 font-semibold rounded-xl transition-colors"
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleDeleteListing}
+                          disabled={listingActionLoading}
+                          className="flex-1 py-2 bg-red-600 hover:bg-red-700 text-white font-semibold rounded-xl shadow-sm transition-colors disabled:opacity-60"
+                        >
+                          {listingActionLoading ? 'Deleting...' : 'Yes, Delete Permanently'}
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Action Buttons */}
+                  <div className="grid grid-cols-2 gap-2.5 pt-1">
+                    <Link
+                      to={`/equipment/${selectedListing._id}`}
+                      onClick={closeListingModal}
+                      className="py-2.5 px-3.5 bg-gray-100 hover:bg-gray-200 text-gray-800 text-xs font-semibold rounded-xl flex items-center justify-center gap-1.5 transition-colors"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5" />
+                      <span>View Public Page</span>
+                    </Link>
+
+                    <button
+                      type="button"
+                      onClick={startEditListing}
+                      disabled={listingActionLoading}
+                      className="py-2.5 px-3.5 bg-gray-900 hover:bg-black text-white text-xs font-semibold rounded-xl flex items-center justify-center gap-1.5 shadow-sm transition-colors"
+                    >
+                      <Edit3 className="w-3.5 h-3.5" />
+                      <span>Edit Listing</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={handleTogglePauseListing}
+                      disabled={listingActionLoading}
+                      className={`py-2.5 px-3.5 text-xs font-semibold rounded-xl flex items-center justify-center gap-1.5 border transition-colors ${
+                        selectedListing.isPaused
+                          ? 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border-emerald-200'
+                          : 'bg-amber-50 hover:bg-amber-100 text-amber-800 border-amber-200'
+                      }`}
+                    >
+                      {selectedListing.isPaused ? (
+                        <>
+                          <PlayCircle className="w-3.5 h-3.5" />
+                          <span>{listingActionLoading ? 'Updating...' : 'Resume Listing'}</span>
+                        </>
+                      ) : (
+                        <>
+                          <PauseCircle className="w-3.5 h-3.5" />
+                          <span>{listingActionLoading ? 'Updating...' : 'Pause Listing'}</span>
+                        </>
+                      )}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setListingError('');
+                        setListingFeedback('');
+                        setConfirmDeleteListing(true);
+                      }}
+                      disabled={listingActionLoading || hasActiveBookings}
+                      title={hasActiveBookings ? 'Cannot delete while an active rental is in progress' : 'Delete listing permanently'}
+                      className="py-2.5 px-3.5 bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-xs font-semibold rounded-xl flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>Delete Permanently</span>
+                    </button>
+                  </div>
+                </>
+              )}
             </div>
           </div>
         );
