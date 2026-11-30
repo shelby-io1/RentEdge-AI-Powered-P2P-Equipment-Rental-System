@@ -178,12 +178,12 @@ const Home = ({ searchTerm, setSearchTerm }) => {
   return (
     <div className="max-w-7xl mx-auto px-4 lg:px-8 py-6">
       
-      {/* Hero Section (Left-Aligned) */}
-      <div className="mb-5">
-        <h1 className="text-3xl lg:text-4xl font-bold text-gray-900 leading-tight">
+      {/* Hero Section (Centered) */}
+      <div className="text-center mb-5 pt-2">
+        <h1 className="text-3xl lg:text-4xl font-bold text-gray-900 leading-tight tracking-tight">
           Find equipment near you
         </h1>
-        <p className="text-xs sm:text-sm text-gray-500 mt-1">
+        <p className="text-xs sm:text-sm text-gray-500 mt-1.5">
           Rent from verified owners in Lahore, Karachi, Islamabad and beyond
         </p>
       </div>
