@@ -83,12 +83,6 @@ const Landing = () => {
       <section className="relative overflow-hidden pt-4 pb-12 lg:pt-8 lg:pb-20 px-4 lg:px-8">
         <div className="max-w-7xl mx-auto text-center space-y-8 relative z-10">
           
-          {/* Badge */}
-          <div className="inline-flex items-center gap-2 bg-gray-900 text-white text-xs font-semibold px-4 py-2 rounded-full shadow-lg">
-            <Zap className="w-4 h-4 fill-amber-400 text-amber-400" />
-            <span>Pakistan's 1st AI-Powered P2P Equipment Rental Platform</span>
-          </div>
-
           {/* Main Headline */}
           <h1 className="text-4xl sm:text-6xl lg:text-7xl font-extrabold text-gray-900 tracking-tight leading-none max-w-5xl mx-auto">
             Rent Anything,<br />
@@ -96,6 +90,12 @@ const Landing = () => {
               Anywhere in Pakistan.
             </span>
           </h1>
+
+          {/* Badge */}
+          <div className="inline-flex items-center gap-2 bg-gray-900 text-white text-xs font-semibold px-4 py-2 rounded-full shadow-lg">
+            <Zap className="w-4 h-4 fill-amber-400 text-amber-400" />
+            <span>Pakistan's 1st AI-Powered P2P Equipment Rental Platform</span>
+          </div>
 
           {/* Subheadline */}
           <p className="text-base sm:text-lg text-gray-600 max-w-2xl mx-auto font-normal leading-relaxed">
