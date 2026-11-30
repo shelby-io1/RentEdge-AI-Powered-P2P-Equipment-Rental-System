@@ -1,12 +1,46 @@
-import React, { useState, useContext } from 'react';
+import React, { useState, useContext, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
-import { UploadCloud, Check, Star, Sparkles } from 'lucide-react';
+import { UploadCloud, Check, Star, Sparkles, X, Image as ImageIcon } from 'lucide-react';
 import axios from 'axios';
+
+const MAX_PHOTOS = 8;
+const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024; // 10MB
+
+const compressImageToDataUrl = (file, maxDimension = 1200, quality = 0.78) =>
+  new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Failed to read image file.'));
+    reader.onload = () => {
+      const img = new window.Image();
+      img.onerror = () => reject(new Error('Invalid image format.'));
+      img.onload = () => {
+        let { width, height } = img;
+        if (width > maxDimension || height > maxDimension) {
+          if (width >= height) {
+            height = Math.round((height * maxDimension) / width);
+            width = maxDimension;
+          } else {
+            width = Math.round((width * maxDimension) / height);
+            height = maxDimension;
+          }
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, width, height);
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
 
 const ListEquipment = () => {
   const { user } = useContext(AuthContext);
   const navigate = useNavigate();
+  const fileInputRef = useRef(null);
 
   const [title, setTitle] = useState('Sony A7 III Mirrorless Camera');
   const [category, setCategory] = useState('Photography');
@@ -15,22 +49,105 @@ const ListEquipment = () => {
   const [dailyRate, setDailyRate] = useState(2500);
   const [weeklyRate, setWeeklyRate] = useState(14000);
   const [securityDeposit, setSecurityDeposit] = useState(10000);
+  const [images, setImages] = useState([]);
+  const [isDragging, setIsDragging] = useState(false);
+  const [photoError, setPhotoError] = useState('');
+  const [processingPhotos, setProcessingPhotos] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState('');
 
   const categories = [
     { name: 'Photography', icon: '📷' },
-    { name: 'Tools', icon: '🔧' },
+    { name: 'Power tools', icon: '🔧' },
     { name: 'Generators', icon: '⚡' },
     { name: 'Construction', icon: '🏗️' },
     { name: 'Audio / AV', icon: '🎙️' },
     { name: 'Tech', icon: '💻' }
   ];
 
+  const handleFilesSelected = async (fileList) => {
+    const files = Array.from(fileList || []);
+    if (files.length === 0) return;
+
+    setPhotoError('');
+    const remainingSlots = MAX_PHOTOS - images.length;
+    if (remainingSlots <= 0) {
+      setPhotoError(`Maximum ${MAX_PHOTOS} photos allowed.`);
+      return;
+    }
+
+    const filesToProcess = files.slice(0, remainingSlots);
+    if (files.length > remainingSlots) {
+      setPhotoError(`Only ${remainingSlots} more photo(s) could be added (max ${MAX_PHOTOS}).`);
+    }
+
+    setProcessingPhotos(true);
+    try {
+      const validImages = [];
+      for (const file of filesToProcess) {
+        if (!file.type.startsWith('image/')) {
+          setPhotoError('Only image files (JPG, PNG, WEBP) are allowed.');
+          continue;
+        }
+        if (file.size > MAX_FILE_SIZE_BYTES) {
+          setPhotoError(`"${file.name}" exceeds the 10MB limit.`);
+          continue;
+        }
+        const dataUrl = await compressImageToDataUrl(file);
+        validImages.push(dataUrl);
+      }
+
+      if (validImages.length > 0) {
+        setImages((prev) => [...prev, ...validImages].slice(0, MAX_PHOTOS));
+      }
+    } catch (err) {
+      setPhotoError(err.message || 'Could not process one or more photos.');
+    } finally {
+      setProcessingPhotos(false);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
+    }
+  };
+
+  const handleRemoveImage = (idx) => {
+    setImages((prev) => prev.filter((_, i) => i !== idx));
+    setPhotoError('');
+  };
+
+  const handleSetCover = (idx) => {
+    setImages((prev) => {
+      if (idx <= 0 || idx >= prev.length) return prev;
+      const selected = prev[idx];
+      return [selected, ...prev.filter((_, i) => i !== idx)];
+    });
+  };
+
+  const handleDragOver = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(true);
+  };
+
+  const handleDragLeave = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(false);
+  };
+
+  const handleDrop = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(false);
+    if (e.dataTransfer?.files?.length) {
+      handleFilesSelected(e.dataTransfer.files);
+    }
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (submitting || submitted) return;
+    if (submitting || submitted || processingPhotos) return;
 
     const ownerId = user?.id || user?._id;
     if (!ownerId) {
@@ -49,6 +166,7 @@ const ListEquipment = () => {
         dailyRate: Number(dailyRate),
         weeklyRate: Number(weeklyRate),
         securityDeposit: Number(securityDeposit),
+        images,
         location: { address: location, city: location.split(',').pop()?.trim() || 'Lahore' },
         icon: categories.find(c => c.name === category)?.icon || '📷'
       });
@@ -73,18 +191,104 @@ const ListEquipment = () => {
         <form onSubmit={handleSubmit} className="lg:col-span-2 space-y-6">
           
           {/* Equipment Photos Upload */}
-          <div className="bg-white rounded-3xl border border-gray-200 p-6 space-y-3">
-            <h3 className="font-bold text-xs text-gray-900">Equipment photos</h3>
-            
-            <div className="border-2 border-dashed border-gray-200 hover:border-gray-400 bg-gray-50/70 rounded-2xl p-8 text-center cursor-pointer transition-all flex flex-col items-center justify-center">
+          <div className="bg-white rounded-3xl border border-gray-200 p-6 space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="font-bold text-xs text-gray-900">Equipment photos</h3>
+              <span className="text-[11px] font-semibold text-gray-500">
+                {images.length} / {MAX_PHOTOS} uploaded
+              </span>
+            </div>
+
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/jpeg,image/png,image/webp,image/gif"
+              multiple
+              onChange={(e) => handleFilesSelected(e.target.files)}
+              className="hidden"
+            />
+
+            <div
+              role="button"
+              tabIndex={0}
+              onClick={() => fileInputRef.current?.click()}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  fileInputRef.current?.click();
+                }
+              }}
+              onDragOver={handleDragOver}
+              onDragLeave={handleDragLeave}
+              onDrop={handleDrop}
+              className={`border-2 border-dashed rounded-2xl p-8 text-center cursor-pointer transition-all flex flex-col items-center justify-center ${
+                isDragging
+                  ? 'border-gray-900 bg-gray-100 scale-[1.01]'
+                  : 'border-gray-200 hover:border-gray-400 bg-gray-50/70'
+              }`}
+            >
               <div className="w-12 h-12 rounded-2xl bg-amber-100/60 text-amber-600 flex items-center justify-center mb-2">
-                📂
+                <UploadCloud className="w-6 h-6" />
               </div>
               <p className="text-xs font-semibold text-gray-800">
-                Drag & drop photos or <span className="text-gray-900 underline">browse</span>
+                {processingPhotos ? (
+                  'Processing photos...'
+                ) : (
+                  <>
+                    Drag & drop photos or <span className="text-gray-900 underline">browse</span>
+                  </>
+                )}
               </p>
-              <p className="text-[10px] text-gray-400 mt-1">Up to 8 photos · JPG, PNG · Max 10MB each</p>
+              <p className="text-[10px] text-gray-400 mt-1">
+                Up to {MAX_PHOTOS} photos · JPG, PNG, WEBP · Max 10MB each
+              </p>
             </div>
+
+            {photoError && (
+              <p className="text-[11px] text-red-600 bg-red-50 px-3 py-2 rounded-xl border border-red-200 font-medium">
+                {photoError}
+              </p>
+            )}
+
+            {images.length > 0 && (
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
+                {images.map((imgSrc, idx) => (
+                  <div
+                    key={idx}
+                    className={`relative group rounded-2xl overflow-hidden border-2 aspect-[4/3] bg-gray-100 ${
+                      idx === 0 ? 'border-gray-900' : 'border-gray-200'
+                    }`}
+                  >
+                    <img
+                      src={imgSrc}
+                      alt={`Equipment photo ${idx + 1}`}
+                      className="w-full h-full object-cover"
+                    />
+                    {idx === 0 ? (
+                      <span className="absolute top-1.5 left-1.5 bg-gray-900/90 text-white text-[9px] font-bold px-2 py-0.5 rounded-full">
+                        Cover
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => handleSetCover(idx)}
+                        className="absolute bottom-1.5 left-1.5 bg-white/90 hover:bg-white text-gray-900 text-[9px] font-bold px-2 py-0.5 rounded-full shadow-sm opacity-0 group-hover:opacity-100 transition-opacity"
+                      >
+                        Set cover
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveImage(idx)}
+                      aria-label={`Remove photo ${idx + 1}`}
+                      className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-black/70 hover:bg-red-600 text-white flex items-center justify-center transition-colors"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
 
           {/* Category Picker */}
@@ -204,8 +408,20 @@ const ListEquipment = () => {
 
               {/* Card Container */}
               <div className="border border-gray-200 rounded-2xl overflow-hidden bg-white">
-                <div className="h-36 bg-[#EFEFEF] flex items-center justify-center text-4xl">
-                  {categories.find(c => c.name === category)?.icon || '📷'}
+                <div className="h-36 bg-[#EFEFEF] flex items-center justify-center text-4xl relative overflow-hidden">
+                  {images.length > 0 ? (
+                    <>
+                      <img src={images[0]} alt={title || 'Equipment preview'} className="w-full h-full object-cover" />
+                      {images.length > 1 && (
+                        <span className="absolute bottom-2 right-2 bg-black/75 text-white text-[10px] font-semibold px-2 py-0.5 rounded-full flex items-center gap-1">
+                          <ImageIcon className="w-3 h-3" />
+                          {images.length} photos
+                        </span>
+                      )}
+                    </>
+                  ) : (
+                    categories.find(c => c.name === category)?.icon || '📷'
+                  )}
                 </div>
                 <div className="p-3.5 space-y-2 text-xs">
                   <h4 className="font-semibold text-gray-900 line-clamp-1">{title || 'Sony A7 III Mirrorless Camera'}</h4>

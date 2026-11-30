@@ -39,8 +39,10 @@ const EquipmentDetail = () => {
 
   const [selectedDays, setSelectedDays] = useState(3);
   const [selectedDates, setSelectedDates] = useState(['6', '7', '8']); // May 6 - May 8
+  const [activeImageIndex, setActiveImageIndex] = useState(0);
 
   useEffect(() => {
+    setActiveImageIndex(0);
     fetchDetail();
   }, [id]);
 
@@ -92,27 +94,40 @@ const EquipmentDetail = () => {
           {/* Main Hero Image */}
           <div className="h-80 sm:h-96 bg-[#EFEFEF] rounded-3xl border border-gray-200 overflow-hidden flex items-center justify-center relative">
             {item.images && item.images.length > 0 ? (
-              <img src={item.images[0]} alt={item.title} className="w-full h-full object-cover" />
+              <img
+                src={item.images[activeImageIndex] || item.images[0]}
+                alt={item.title}
+                className="w-full h-full object-cover"
+              />
             ) : (
-              <span className="text-6xl">📷</span>
+              <span className="text-6xl">{item.icon || '📷'}</span>
+            )}
+            {item.images && item.images.length > 1 && (
+              <span className="absolute bottom-3 right-3 bg-black/70 text-white text-[11px] font-semibold px-2.5 py-1 rounded-full">
+                {activeImageIndex + 1} / {item.images.length}
+              </span>
             )}
           </div>
 
           {/* Image Thumbnails */}
-          <div className="flex gap-3 text-xs">
-            <div className="w-20 h-16 bg-[#EFEFEF] rounded-xl border-2 border-gray-900 overflow-hidden flex items-center justify-center font-bold">
-              📷
+          {item.images && item.images.length > 1 && (
+            <div className="flex gap-3 overflow-x-auto pb-1">
+              {item.images.map((imgUrl, idx) => (
+                <button
+                  key={idx}
+                  type="button"
+                  onClick={() => setActiveImageIndex(idx)}
+                  className={`w-20 h-16 shrink-0 bg-[#EFEFEF] rounded-xl overflow-hidden transition-all border-2 ${
+                    activeImageIndex === idx
+                      ? 'border-gray-900 ring-1 ring-gray-900'
+                      : 'border-gray-200 opacity-75 hover:opacity-100'
+                  }`}
+                >
+                  <img src={imgUrl} alt={`${item.title} photo ${idx + 1}`} className="w-full h-full object-cover" />
+                </button>
+              ))}
             </div>
-            <div className="w-20 h-16 bg-[#EFEFEF] rounded-xl border border-gray-200 flex items-center justify-center font-bold">
-              🔍
-            </div>
-            <div className="w-20 h-16 bg-[#EFEFEF] rounded-xl border border-gray-200 flex items-center justify-center font-bold">
-              📦
-            </div>
-            <div className="w-20 h-16 bg-gray-100 rounded-xl border border-gray-200 flex items-center justify-center font-bold text-gray-600">
-              +4
-            </div>
-          </div>
+          )}
 
           {/* Title & Location Header */}
           <div>
