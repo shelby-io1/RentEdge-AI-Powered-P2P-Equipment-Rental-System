@@ -279,11 +279,11 @@ const Messages = () => {
   const activeItemTitle = attachedEquipment?.title || activeContact?.itemTitle || '';
 
   return (
-    <div className="max-w-7xl mx-auto px-4 lg:px-8 py-3 sm:py-4">
-      <div className="bg-white rounded-3xl border border-gray-200 overflow-hidden shadow-sm grid grid-cols-1 md:grid-cols-3 h-[calc(100vh-88px)] min-h-[480px]">
+    <div className="w-full px-3 sm:px-5 py-3">
+      <div className="bg-white rounded-3xl border border-gray-200 overflow-hidden shadow-sm flex flex-col md:flex-row h-[calc(100vh-88px)] min-h-[480px]">
         
         {/* Left Side: Contact List */}
-        <div className="border-b md:border-b-0 md:border-r border-gray-200 bg-gray-50/50 flex flex-col min-h-0">
+        <div className="w-full md:w-[320px] lg:w-[360px] shrink-0 max-h-56 md:max-h-none border-b md:border-b-0 md:border-r border-gray-200 bg-gray-50/50 flex flex-col min-h-0">
           
           <div className="p-4 border-b border-gray-200 space-y-3">
             <div className="flex items-center justify-between gap-2">
@@ -411,7 +411,7 @@ const Messages = () => {
         </div>
 
         {/* Right Side: Chat Window */}
-        <div className="md:col-span-2 flex flex-col justify-between bg-white min-h-0">
+        <div className="flex-1 min-w-0 flex flex-col justify-between bg-white min-h-0">
           
           {activeContact ? (
             <>
@@ -541,7 +541,7 @@ const Messages = () => {
               </div>
               <h3 className="font-bold text-sm text-gray-900">Select or start a conversation</h3>
               <p className="text-xs text-gray-500 max-w-sm">
-                Click a conversation on the left to read and reply, or start a new chat by searching a @username or name.
+                Click a conversation on the left to read and reply, or start a new chat by entering an exact @username.
               </p>
               <button
                 onClick={() => {
