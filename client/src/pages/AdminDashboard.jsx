@@ -477,16 +477,26 @@ const AdminDashboard = () => {
 
   const navItems = [
     { id: 'overview', label: 'Overview', icon: BarChart3 },
-    { id: 'users', label: 'Users', icon: Users, badge: overview.kpis.totalUsers },
-    { id: 'equipment', label: 'Equipment', icon: Package, badge: overview.kpis.activeListings },
-    { id: 'orders', label: 'Orders & Escrow', icon: ShoppingBag, badge: overview.kpis.totalBookings },
-    { id: 'disputes', label: 'Disputes', icon: AlertTriangle, badge: overview.kpis.openDisputes, alert: overview.kpis.openDisputes > 0 },
-    { id: 'reviews', label: 'Reviews', icon: Star, badge: overview.kpis.totalReviews },
     {
-      id: 'messages',
-      label: 'Announcements',
-      icon: MessageSquare
-    }
+      id: 'users',
+      label: 'Users',
+      icon: Users,
+      badge: overview.kpis.unverifiedUsers > 0 ? overview.kpis.unverifiedUsers : null,
+      badgeTone: 'amber',
+      badgeTitle: 'Users pending verification'
+    },
+    { id: 'equipment', label: 'Equipment', icon: Package },
+    { id: 'orders', label: 'Orders & Escrow', icon: ShoppingBag },
+    {
+      id: 'disputes',
+      label: 'Disputes',
+      icon: AlertTriangle,
+      badge: overview.kpis.openDisputes > 0 ? overview.kpis.openDisputes : null,
+      badgeTone: 'red',
+      badgeTitle: 'Open disputes requiring review'
+    },
+    { id: 'reviews', label: 'Reviews', icon: Star },
+    { id: 'messages', label: 'Announcements', icon: MessageSquare }
   ];
 
   const sectionMeta = {
@@ -575,17 +585,22 @@ const AdminDashboard = () => {
                 <Icon className="w-4 h-4" />
                 <span>{item.label}</span>
               </span>
-              {typeof item.badge === 'number' && (
+              {typeof item.badge === 'number' && item.badge > 0 && (
                 <span
-                  className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                    item.alert
+                  title={item.badgeTitle}
+                  className={`px-2 py-0.5 rounded-full text-[10px] font-bold leading-none ${
+                    item.badgeTone === 'red'
                       ? 'bg-red-500 text-white'
-                      : isActive
-                        ? 'bg-white/20 text-white'
-                        : 'bg-gray-200/80 text-gray-700'
+                      : item.badgeTone === 'amber'
+                        ? isActive
+                          ? 'bg-amber-400 text-gray-900'
+                          : 'bg-amber-100 text-amber-800 border border-amber-200'
+                        : isActive
+                          ? 'bg-white/20 text-white'
+                          : 'bg-gray-200/80 text-gray-700'
                   }`}
                 >
-                  {item.badge}
+                  {item.badge > 99 ? '99+' : item.badge}
                 </span>
               )}
             </button>
@@ -692,17 +707,22 @@ const AdminDashboard = () => {
                   >
                     <Icon className="w-3.5 h-3.5" />
                     <span>{item.label}</span>
-                    {typeof item.badge === 'number' && (
+                    {typeof item.badge === 'number' && item.badge > 0 && (
                       <span
+                        title={item.badgeTitle}
                         className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold leading-none ${
-                          item.alert
+                          item.badgeTone === 'red'
                             ? 'bg-red-500 text-white'
-                            : isActive
-                              ? 'bg-white/20 text-white'
-                              : 'bg-gray-100 text-gray-700'
+                            : item.badgeTone === 'amber'
+                              ? isActive
+                                ? 'bg-amber-400 text-gray-900'
+                                : 'bg-amber-100 text-amber-800'
+                              : isActive
+                                ? 'bg-white/20 text-white'
+                                : 'bg-gray-100 text-gray-700'
                         }`}
                       >
-                        {item.badge}
+                        {item.badge > 99 ? '99+' : item.badge}
                       </span>
                     )}
                   </button>
