@@ -387,7 +387,7 @@ const Messages = () => {
                         </span>
                       </div>
                       {contact.isAdmin ? (
-                        <p className="text-[10px] text-emerald-700 font-semibold truncate">RentEdge Support & Alerts</p>
+                        <p className="text-[10px] text-emerald-700 font-semibold truncate">Official Announcements</p>
                       ) : contact.username ? (
                         <p className="text-[10px] text-indigo-600 font-semibold truncate">@{contact.username}</p>
                       ) : null}
@@ -466,7 +466,7 @@ const Messages = () => {
                             Official
                           </span>
                         </div>
-                        <p className="text-[11px] text-gray-500 truncate">Official RentEdge Support · Reply anytime</p>
+                        <p className="text-[11px] text-gray-500 truncate">Official Announcements · No-reply channel</p>
                       </div>
                     </div>
                   ) : (
@@ -502,7 +502,7 @@ const Messages = () => {
                   {activeContact.isAdmin ? (
                     <>
                       <ShieldCheck className="w-3 h-3" />
-                      Official Support
+                      Announcements Only
                     </>
                   ) : (
                     'Escrow Protected Chat 🔒'
@@ -578,23 +578,30 @@ const Messages = () => {
                 )}
               </div>
 
-              {/* Message Input Bar */}
-              <form onSubmit={handleSendMessage} className="p-4 border-t border-gray-200 bg-white flex items-center gap-2 shrink-0">
-                <input
-                  type="text"
-                  placeholder={`Message ${activeContact.name}...`}
-                  value={newMessageText}
-                  onChange={(e) => setNewMessageText(e.target.value)}
-                  className="flex-1 px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs focus:bg-white focus:border-gray-900 focus:outline-none"
-                />
-                <button
-                  type="submit"
-                  disabled={!newMessageText.trim() || sending}
-                  className="p-2.5 bg-gray-900 hover:bg-black disabled:opacity-40 text-white rounded-xl shadow-md transition-all shrink-0"
-                >
-                  <Send className="w-4 h-4" />
-                </button>
-              </form>
+              {/* Message Input Bar (Disabled for Official Announcement-Only Admin Channel) */}
+              {activeContact.isAdmin ? (
+                <div className="p-3.5 sm:p-4 border-t border-gray-200 bg-gray-50 flex items-center justify-center gap-2 text-[11px] sm:text-xs text-gray-500 font-medium shrink-0 text-center">
+                  <ShieldCheck className="w-4 h-4 text-gray-600 shrink-0" />
+                  <span>This is an official RentEdge announcement channel. Replies are disabled.</span>
+                </div>
+              ) : (
+                <form onSubmit={handleSendMessage} className="p-4 border-t border-gray-200 bg-white flex items-center gap-2 shrink-0">
+                  <input
+                    type="text"
+                    placeholder={`Message ${activeContact.name}...`}
+                    value={newMessageText}
+                    onChange={(e) => setNewMessageText(e.target.value)}
+                    className="flex-1 px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs focus:bg-white focus:border-gray-900 focus:outline-none"
+                  />
+                  <button
+                    type="submit"
+                    disabled={!newMessageText.trim() || sending}
+                    className="p-2.5 bg-gray-900 hover:bg-black disabled:opacity-40 text-white rounded-xl shadow-md transition-all shrink-0"
+                  >
+                    <Send className="w-4 h-4" />
+                  </button>
+                </form>
+              )}
             </>
           ) : (
             <div className="flex-1 flex flex-col items-center justify-center p-8 text-center space-y-3 bg-[#FAF9F6]">

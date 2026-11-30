@@ -12,9 +12,9 @@ const getInitials = (u) =>
   `${u?.firstName?.[0] || 'U'}${u?.lastName?.[0] || ''}`.toUpperCase();
 
 const ADMIN_QUICK_REPLIES = [
-  'How can we help you today?',
-  'Your account verification is under review ✓',
-  'Thank you for reaching out to RentEdge Support!'
+  'Reminder: Keep all rental payments inside RentEdge Escrow for full protection.',
+  'Your account verification is currently under review ✓',
+  'Important update from the RentEdge Moderation Team.'
 ];
 
 const AdminMessagesPanel = ({ initialUser = null, onClearInitialUser, onUnreadChange }) => {
@@ -201,13 +201,10 @@ const AdminMessagesPanel = ({ initialUser = null, onClearInitialUser, onUnreadCh
       >
         <div className="p-3.5 sm:p-4 border-b border-gray-200 space-y-2.5">
           <div className="flex items-center justify-between gap-2">
-            <h3 className="font-bold text-xs text-gray-900">Support Threads ({combinedThreads.length})</h3>
-            {totalUnread > 0 && (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-red-600 text-white text-[10px] font-bold">
-                <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
-                {totalUnread} unread
-              </span>
-            )}
+            <h3 className="font-bold text-xs text-gray-900">User Notices ({combinedThreads.length})</h3>
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-gray-100 text-gray-600 text-[10px] font-semibold">
+              One-way
+            </span>
           </div>
           <div className="relative">
             <Search className="w-3.5 h-3.5 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -417,7 +414,7 @@ const AdminMessagesPanel = ({ initialUser = null, onClearInitialUser, onUnreadCh
                   type="text"
                   value={replyText}
                   onChange={(e) => setReplyText(e.target.value)}
-                  placeholder={`Reply to ${activeThread.name} as RentEdge Admin...`}
+                  placeholder={`Send an official announcement to ${activeThread.name}...`}
                   className="flex-1 px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs focus:bg-white focus:border-gray-900 focus:outline-none"
                 />
                 <button
@@ -436,9 +433,9 @@ const AdminMessagesPanel = ({ initialUser = null, onClearInitialUser, onUnreadCh
             <div className="w-12 h-12 rounded-2xl bg-gray-100 flex items-center justify-center text-gray-400">
               <MessageSquare className="w-6 h-6" />
             </div>
-            <p className="text-sm font-bold text-gray-800">RentEdge Admin Support Inbox</p>
+            <p className="text-sm font-bold text-gray-800">RentEdge Official Announcements</p>
             <p className="text-xs text-gray-500 max-w-xs">
-              Select a user conversation on the left to read replies and respond directly as RentEdge Admin.
+              Select a user on the left to review automated system alerts or send a one-way official announcement.
             </p>
           </div>
         )}

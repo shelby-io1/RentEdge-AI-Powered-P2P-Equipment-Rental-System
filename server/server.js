@@ -309,11 +309,11 @@ app.post('/api/auth/register', async (req, res) => {
       role: safeRole
     });
 
-    // Send automatic welcome DM from RentEdge Admin
+    // Send automatic welcome announcement from RentEdge Admin
     const welcomeName = (user.firstName || 'there').trim();
     await sendAdminSystemMessage(
       user._id,
-      `Assalam-o-Alaikum ${welcomeName}! 👋 Welcome to RentEdge — Pakistan's AI-powered P2P equipment rental platform. Browse verified gear near you, list your own equipment to earn, and transact safely with Escrow protection. Reply here anytime if you need help from our team!`
+      `Assalam-o-Alaikum ${welcomeName}! 👋 Welcome to RentEdge — Pakistan's AI-powered P2P equipment rental platform. Browse verified gear near you, list your own equipment to earn, and transact safely with Escrow protection.`
     );
 
     const token = jwt.sign({ id: user._id, role: user.role }, JWT_SECRET, { expiresIn: '7d' });
@@ -1517,7 +1517,7 @@ app.put('/api/admin/users/:id/verify', requireAdmin, async (req, res) => {
     const name = (user.firstName || 'there').trim();
     const verifyMsg = user.isVerified
       ? `Congratulations ${name}! 🎉 Your RentEdge account is now Verified ✓. Your profile and equipment listings now display the official Verified trust badge.`
-      : `Hi ${name}, your Verified badge on RentEdge has been temporarily removed by our moderation team. Reply here if you'd like to re-verify your account.`;
+      : `Notice: Hi ${name}, your Verified badge on RentEdge has been temporarily removed by our moderation team.`;
     await sendAdminSystemMessage(user._id, verifyMsg, req.admin.id);
 
     res.json({ message: `User verification updated to ${user.isVerified}`, user });
@@ -1539,7 +1539,7 @@ app.put('/api/admin/users/:id/suspend', requireAdmin, async (req, res) => {
       const name = (user.firstName || 'there').trim();
       await sendAdminSystemMessage(
         user._id,
-        `Welcome back ${name}! Your RentEdge account has been reinstated and you now have full access again. Reply here if you need any assistance.`,
+        `Welcome back ${name}! Your RentEdge account has been reinstated and you now have full access again.`,
         req.admin.id
       );
     }
@@ -2089,6 +2089,13 @@ app.post('/api/messages', async (req, res) => {
     }
     if (!messageText) {
       return res.status(400).json({ message: 'Message text cannot be empty.' });
+    }
+
+    const recipientUser = await User.findById(recipient).select('role');
+    if (recipientUser?.role === 'admin') {
+      return res.status(403).json({
+        message: 'RentEdge Admin is an announcement-only channel and does not accept replies.'
+      });
     }
 
     const payload = {

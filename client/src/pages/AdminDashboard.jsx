@@ -484,10 +484,8 @@ const AdminDashboard = () => {
     { id: 'reviews', label: 'Reviews', icon: Star, badge: overview.kpis.totalReviews },
     {
       id: 'messages',
-      label: 'Support Inbox',
-      icon: MessageSquare,
-      badge: overview.kpis.unreadMessages || 0,
-      alert: (overview.kpis.unreadMessages || 0) > 0
+      label: 'Announcements',
+      icon: MessageSquare
     }
   ];
 
@@ -498,7 +496,7 @@ const AdminDashboard = () => {
     orders: { title: 'Orders & Escrow Ledger', subtitle: 'Track all rental bookings, payment transactions, and service fee revenue' },
     disputes: { title: 'Dispute Resolution Center', subtitle: 'Review open escrow cases and issue renter refunds or owner payouts' },
     reviews: { title: 'Reviews Moderation', subtitle: 'Audit community ratings and hide abusive or spam reviews' },
-    messages: { title: 'Admin Support Inbox', subtitle: 'Read user replies to automated RentEdge Admin alerts and message users directly' }
+    messages: { title: 'Admin Announcements', subtitle: 'View automated notices sent to users and send official one-way announcements (no-reply)' }
   };
 
   const maxCategoryCount = Math.max(1, ...overview.categoryBreakdown.map((c) => c.count));
@@ -1983,7 +1981,7 @@ const AdminDashboard = () => {
                 }}
                 className="flex-1 min-w-[130px] py-2.5 px-3 bg-gray-900 hover:bg-black text-white rounded-xl flex items-center justify-center gap-1.5"
               >
-                <MessageSquare className="w-3.5 h-3.5" /> Message User
+                <MessageSquare className="w-3.5 h-3.5" /> Send Notice
               </button>
               <button
                 onClick={() => handleToggleVerify(inspectUser)}
