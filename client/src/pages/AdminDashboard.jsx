@@ -515,7 +515,7 @@ const AdminDashboard = () => {
   };
 
   const SidebarContent = (
-    <div className="flex flex-col h-full w-full p-5 space-y-6">
+    <div className="flex flex-col w-full p-5 space-y-5 overflow-hidden">
       {/* Admin Profile Block (matching My Profile sidebar) */}
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-3 min-w-0">
@@ -538,8 +538,8 @@ const AdminDashboard = () => {
         </button>
       </div>
 
-      {/* Nav Links (matching My Profile sidebar pills) */}
-      <nav className="flex-1 space-y-1 text-xs font-medium text-gray-600 overflow-y-auto">
+      {/* Nav Links (non-scrollable, matching My Profile sidebar pills) */}
+      <nav className="space-y-1 text-xs font-medium text-gray-600">
         {navItems.map((item) => {
           const Icon = item.icon;
           const isActive = activeSection === item.id;
@@ -641,22 +641,22 @@ const AdminDashboard = () => {
       {mobileMenuOpen && (
         <div className="fixed inset-0 z-50 lg:hidden flex">
           <div className="fixed inset-0 bg-black/50" onClick={() => setMobileMenuOpen(false)} />
-          <div className="relative z-10 h-full w-72 bg-white border-r border-gray-200 shadow-2xl">
+          <div className="relative z-10 h-full w-72 bg-white border-r border-gray-200 shadow-2xl overflow-hidden">
             {SidebarContent}
           </div>
         </div>
       )}
 
-      {/* Full-Width Floating Rounded-3xl Split Workspace (matching Profile & Messages) */}
+      {/* Full-Width Floating Rounded-3xl Split Workspace (fixed sidebar, scrollable main panel) */}
       <div className="w-full px-3 sm:px-5 py-3 sm:py-4 flex-1">
-        <div className="bg-white rounded-3xl border border-gray-200 overflow-hidden shadow-sm flex flex-col lg:flex-row min-h-[calc(100vh-88px)]">
-          {/* Desktop Sidebar */}
-          <aside className="hidden lg:flex w-[280px] xl:w-[300px] shrink-0 border-r border-gray-200 bg-gray-50/50">
+        <div className="bg-white rounded-3xl border border-gray-200 overflow-hidden shadow-sm flex flex-col lg:flex-row lg:h-[calc(100vh-88px)] min-h-[calc(100vh-88px)]">
+          {/* Desktop Sidebar (fixed, non-scrollable) */}
+          <aside className="hidden lg:flex w-[280px] xl:w-[300px] shrink-0 border-r border-gray-200 bg-gray-50/50 overflow-hidden">
             {SidebarContent}
           </aside>
 
-          {/* Right Main Content Panel */}
-          <div className="flex-1 min-w-0 p-5 sm:p-7 space-y-6">
+          {/* Right Main Content Panel (scrolls independently) */}
+          <div className="flex-1 min-w-0 p-5 sm:p-7 space-y-6 lg:overflow-y-auto">
             {/* Section Title Header */}
             <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-gray-100">
               <div className="min-w-0">
