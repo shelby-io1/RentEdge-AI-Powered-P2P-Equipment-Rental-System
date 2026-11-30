@@ -578,8 +578,8 @@ const AdminDashboard = () => {
         })}
       </nav>
 
-      {/* Admin Portal Status Card + Sign Out */}
-      <div className="space-y-3 pt-2 border-t border-gray-200">
+      {/* Admin Portal Status Card */}
+      <div className="pt-2 border-t border-gray-200">
         <div className="bg-[#F5F5F3] border border-gray-200/80 p-3.5 rounded-2xl text-xs space-y-1">
           <span className="text-[11px] font-semibold text-gray-900 flex items-center gap-1.5">
             <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
@@ -589,14 +589,6 @@ const AdminDashboard = () => {
             Changes sync live with RentEdge marketplace and user sessions.
           </p>
         </div>
-
-        <button
-          onClick={handleAdminLogout}
-          className="w-full py-2.5 px-3 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 border border-red-200/80 text-xs font-semibold flex items-center justify-center gap-2 transition-colors"
-        >
-          <LogOut className="w-3.5 h-3.5" />
-          <span>Logout</span>
-        </button>
       </div>
     </div>
   );
