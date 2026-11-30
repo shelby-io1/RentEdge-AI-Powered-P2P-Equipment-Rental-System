@@ -189,7 +189,7 @@ const Home = ({ searchTerm, setSearchTerm }) => {
       </div>
 
       {/* Wide Centered Marketplace Search Bar (Rounded Rectangle) */}
-      <div className="max-w-3xl mx-auto mb-6">
+      <div className="max-w-5xl mx-auto mb-6">
         <div className="relative flex items-center bg-white border border-gray-200 rounded-2xl shadow-sm hover:border-gray-300 focus-within:border-gray-900 focus-within:ring-2 focus-within:ring-gray-900/10 transition-all">
           <Search className="w-4 h-4 text-gray-400 absolute left-4 pointer-events-none" />
           <input
