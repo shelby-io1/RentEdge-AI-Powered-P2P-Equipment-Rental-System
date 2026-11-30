@@ -2,11 +2,11 @@ import React, { useContext, useState, useEffect } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
 import {
-  Zap, Search, LogOut, MessageSquare, ShieldCheck, Home as HomeIcon
+  Zap, LogOut, MessageSquare, ShieldCheck, Home as HomeIcon
 } from 'lucide-react';
 import axios from 'axios';
 
-const Navbar = ({ searchTerm, setSearchTerm }) => {
+const Navbar = ({ setSearchTerm }) => {
   const { user, logout } = useContext(AuthContext);
   const navigate = useNavigate();
   const location = useLocation();
@@ -59,7 +59,7 @@ const Navbar = ({ searchTerm, setSearchTerm }) => {
 
   return (
     <header className="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-gray-200 px-4 lg:px-8 py-3">
-      <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
+      <div className="w-full flex items-center justify-between gap-4">
         
         {/* Brand Logo */}
         <Link to={user ? '/home' : '/'} className="flex items-center gap-2 font-bold text-xl tracking-tight text-gray-900 shrink-0">
@@ -68,25 +68,6 @@ const Navbar = ({ searchTerm, setSearchTerm }) => {
           </div>
           <span>RentEdge</span>
         </Link>
-
-        {/* Global Search Bar */}
-        <div className="flex-1 max-w-xl hidden md:block">
-          <div className="relative">
-            <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
-            <input
-              type="text"
-              value={searchTerm}
-              onChange={(e) => {
-                setSearchTerm(e.target.value);
-                if (location.pathname !== '/home' && location.pathname !== '/browse') {
-                  navigate('/home');
-                }
-              }}
-              placeholder="Search cameras, drills, generators..."
-              className="w-full pl-10 pr-4 py-2 bg-gray-100/80 hover:bg-gray-100 focus:bg-white text-sm rounded-full border border-transparent focus:border-gray-300 focus:outline-none transition-all"
-            />
-          </div>
-        </div>
 
         {/* Navigation Links */}
         {user ? (

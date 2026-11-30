@@ -178,15 +178,46 @@ const Home = ({ searchTerm, setSearchTerm }) => {
   return (
     <div className="max-w-7xl mx-auto px-4 lg:px-8 py-6">
       
-      {/* Hero Section (Matching rentedge_2_home_browse.png) */}
-      <div className="mb-6">
-        <h1 className="text-3xl lg:text-4xl font-bold text-gray-900 leading-tight">
-          Find equipment<br />
-          near you
-        </h1>
-        <p className="text-xs sm:text-sm text-gray-500 mt-1">
-          Rent from verified owners in Lahore, Karachi, Islamabad and beyond
-        </p>
+      {/* Hero Section & Marketplace Search Bar */}
+      <div className="mb-6 flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+        <div>
+          <h1 className="text-3xl lg:text-4xl font-bold text-gray-900 leading-tight">
+            Find equipment<br />
+            near you
+          </h1>
+          <p className="text-xs sm:text-sm text-gray-500 mt-1">
+            Rent from verified owners in Lahore, Karachi, Islamabad and beyond
+          </p>
+        </div>
+
+        <div className="w-full lg:max-w-md">
+          <div className="relative flex items-center bg-white border border-gray-200 rounded-2xl shadow-sm hover:border-gray-300 focus-within:border-gray-900 focus-within:ring-2 focus-within:ring-gray-900/10 transition-all">
+            <Search className="w-4 h-4 text-gray-400 absolute left-4 pointer-events-none" />
+            <input
+              type="text"
+              value={searchTerm || ''}
+              onChange={(e) => {
+                if (setSearchTerm) setSearchTerm(e.target.value);
+                setPage(1);
+              }}
+              placeholder="Search cameras, drills, generators, or city..."
+              className="w-full pl-11 pr-10 py-3 bg-transparent text-xs sm:text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none"
+            />
+            {searchTerm && searchTerm.trim() !== '' && (
+              <button
+                type="button"
+                onClick={() => {
+                  if (setSearchTerm) setSearchTerm('');
+                  setPage(1);
+                }}
+                aria-label="Clear search"
+                className="absolute right-2.5 p-1.5 rounded-full text-gray-400 hover:text-gray-900 hover:bg-gray-100 transition-colors"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+        </div>
       </div>
 
       {/* Category Pills Header & View Toggle */}
