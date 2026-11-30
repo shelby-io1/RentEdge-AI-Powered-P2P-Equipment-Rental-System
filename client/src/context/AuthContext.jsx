@@ -5,29 +5,69 @@ export const AuthContext = createContext();
 
 const FORCED_LOGOUT_CODES = new Set(['ACCOUNT_SUSPENDED', 'ACCOUNT_DELETED', 'SESSION_EXPIRED']);
 
+const USER_KEY = 'rentedge_user';
+const TOKEN_KEY = 'rentedge_token';
+const ADMIN_USER_KEY = 'rentedge_admin_user';
+const ADMIN_TOKEN_KEY = 'rentedge_admin_token';
+
+const safeParse = (raw) => {
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return null;
+  }
+};
+
+// One-time migration if a previous session saved an admin account into rentedge_user
+const migrateLegacyAdminSession = () => {
+  const savedUser = safeParse(localStorage.getItem(USER_KEY));
+  if (savedUser?.role === 'admin') {
+    const savedToken = localStorage.getItem(TOKEN_KEY);
+    if (!localStorage.getItem(ADMIN_USER_KEY)) {
+      localStorage.setItem(ADMIN_USER_KEY, JSON.stringify(savedUser));
+      if (savedToken) localStorage.setItem(ADMIN_TOKEN_KEY, savedToken);
+    }
+    localStorage.removeItem(USER_KEY);
+    localStorage.removeItem(TOKEN_KEY);
+  }
+};
+
 export const AuthProvider = ({ children }) => {
+  migrateLegacyAdminSession();
+
   const isLoggingOutRef = useRef(false);
 
   const [user, setUser] = useState(() => {
-    const savedUser = localStorage.getItem('rentedge_user');
-    return savedUser ? JSON.parse(savedUser) : null;
+    const parsed = safeParse(localStorage.getItem(USER_KEY));
+    return parsed && parsed.role !== 'admin' ? parsed : null;
   });
 
   const [token, setToken] = useState(() => {
-    const savedToken = localStorage.getItem('rentedge_token') || null;
-    if (savedToken) {
-      axios.defaults.headers.common['Authorization'] = `Bearer ${savedToken}`;
-    }
-    return savedToken;
+    const parsed = safeParse(localStorage.getItem(USER_KEY));
+    return parsed && parsed.role !== 'admin' ? (localStorage.getItem(TOKEN_KEY) || null) : null;
   });
 
+  const [adminUser, setAdminUser] = useState(() => {
+    const parsed = safeParse(localStorage.getItem(ADMIN_USER_KEY));
+    return parsed?.role === 'admin' ? parsed : null;
+  });
+
+  const [adminToken, setAdminToken] = useState(() => {
+    const parsed = safeParse(localStorage.getItem(ADMIN_USER_KEY));
+    return parsed?.role === 'admin' ? (localStorage.getItem(ADMIN_TOKEN_KEY) || null) : null;
+  });
+
+  const tokenRef = useRef(token);
+  const adminTokenRef = useRef(adminToken);
+
   useEffect(() => {
-    if (token) {
-      axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
-    } else {
-      delete axios.defaults.headers.common['Authorization'];
-    }
+    tokenRef.current = token;
   }, [token]);
+
+  useEffect(() => {
+    adminTokenRef.current = adminToken;
+  }, [adminToken]);
 
   const forceLogout = useCallback((reasonMessage) => {
     isLoggingOutRef.current = false;
@@ -36,44 +76,84 @@ export const AuthProvider = ({ children }) => {
     }
     setUser(null);
     setToken(null);
-    localStorage.removeItem('rentedge_user');
-    localStorage.removeItem('rentedge_token');
-    delete axios.defaults.headers.common['Authorization'];
+    localStorage.removeItem(USER_KEY);
+    localStorage.removeItem(TOKEN_KEY);
   }, []);
 
-  const login = (userData, userToken) => {
+  const adminLogin = useCallback((adminData, adminJwt) => {
+    isLoggingOutRef.current = false;
+    setAdminUser(adminData);
+    setAdminToken(adminJwt);
+    localStorage.setItem(ADMIN_USER_KEY, JSON.stringify(adminData));
+    if (adminJwt) {
+      localStorage.setItem(ADMIN_TOKEN_KEY, adminJwt);
+    }
+  }, []);
+
+  const adminLogout = useCallback(() => {
+    isLoggingOutRef.current = true;
+    setAdminUser(null);
+    setAdminToken(null);
+    localStorage.removeItem(ADMIN_USER_KEY);
+    localStorage.removeItem(ADMIN_TOKEN_KEY);
+  }, []);
+
+  const login = useCallback((userData, userToken) => {
+    if (userData?.role === 'admin') {
+      adminLogin(userData, userToken);
+      return;
+    }
     isLoggingOutRef.current = false;
     sessionStorage.removeItem('rentedge_auth_notice');
     setUser(userData);
     setToken(userToken);
-    localStorage.setItem('rentedge_user', JSON.stringify(userData));
-    localStorage.setItem('rentedge_token', userToken);
+    localStorage.setItem(USER_KEY, JSON.stringify(userData));
     if (userToken) {
-      axios.defaults.headers.common['Authorization'] = `Bearer ${userToken}`;
+      localStorage.setItem(TOKEN_KEY, userToken);
     }
-  };
+  }, [adminLogin]);
 
-  const logout = () => {
+  const logout = useCallback(() => {
     isLoggingOutRef.current = true;
     sessionStorage.removeItem('rentedge_auth_notice');
     setUser(null);
     setToken(null);
-    localStorage.removeItem('rentedge_user');
-    localStorage.removeItem('rentedge_token');
-    delete axios.defaults.headers.common['Authorization'];
-  };
+    localStorage.removeItem(USER_KEY);
+    localStorage.removeItem(TOKEN_KEY);
+  }, []);
 
-  const clearLoggingOut = () => {
+  const clearLoggingOut = useCallback(() => {
     isLoggingOutRef.current = false;
-  };
+  }, []);
 
-  // Global Axios interceptor: immediately log out if backend reports account suspended/deleted
+  // Route-aware Axios request interceptor: sends adminToken on /api/admin/* and user token everywhere else
   useEffect(() => {
-    const interceptorId = axios.interceptors.response.use(
+    delete axios.defaults.headers.common['Authorization'];
+
+    const reqInterceptorId = axios.interceptors.request.use((config) => {
+      if (!config.headers) config.headers = {};
+      if (!config.headers.Authorization) {
+        const reqUrl = String(config.url || '');
+        const isAdminReq = reqUrl.includes('/api/admin');
+        const activeJwt = isAdminReq ? adminTokenRef.current : tokenRef.current;
+        if (activeJwt) {
+          config.headers.Authorization = `Bearer ${activeJwt}`;
+        }
+      }
+      return config;
+    });
+
+    const resInterceptorId = axios.interceptors.response.use(
       (response) => response,
       (error) => {
+        const reqUrl = String(error?.config?.url || '');
         const errCode = error?.response?.data?.code;
-        if (errCode && FORCED_LOGOUT_CODES.has(errCode) && localStorage.getItem('rentedge_token')) {
+        if (
+          !reqUrl.includes('/api/admin') &&
+          errCode &&
+          FORCED_LOGOUT_CODES.has(errCode) &&
+          localStorage.getItem(TOKEN_KEY)
+        ) {
           forceLogout(
             error.response?.data?.message || 'Your session has ended. Please sign in again.'
           );
@@ -83,11 +163,12 @@ export const AuthProvider = ({ children }) => {
     );
 
     return () => {
-      axios.interceptors.response.eject(interceptorId);
+      axios.interceptors.request.eject(reqInterceptorId);
+      axios.interceptors.response.eject(resInterceptorId);
     };
   }, [forceLogout]);
 
-  // Live session check for non-admin users: catches suspension/deletion within seconds
+  // Live session check for normal users: catches suspension/deletion within seconds
   const userId = user?.id || user?._id;
   const userRole = user?.role;
   useEffect(() => {
@@ -105,7 +186,7 @@ export const AuthProvider = ({ children }) => {
             const nextVerified = Boolean(res.data.isVerified);
             if (Boolean(prev.isVerified) !== nextVerified) {
               const updated = { ...prev, isVerified: nextVerified };
-              localStorage.setItem('rentedge_user', JSON.stringify(updated));
+              localStorage.setItem(USER_KEY, JSON.stringify(updated));
               return updated;
             }
             return prev;
@@ -138,7 +219,21 @@ export const AuthProvider = ({ children }) => {
   }, [userId, userRole, token, forceLogout]);
 
   return (
-    <AuthContext.Provider value={{ user, token, login, logout, forceLogout, isLoggingOutRef, clearLoggingOut }}>
+    <AuthContext.Provider
+      value={{
+        user,
+        token,
+        adminUser,
+        adminToken,
+        login,
+        logout,
+        adminLogin,
+        adminLogout,
+        forceLogout,
+        isLoggingOutRef,
+        clearLoggingOut
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );

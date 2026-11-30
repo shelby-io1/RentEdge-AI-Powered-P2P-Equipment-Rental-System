@@ -34,19 +34,25 @@ const LogoutResetWatcher = () => {
   return null;
 };
 
-// Protected Route Guard
+// Protected Route Guard (Regular Users Only)
 const ProtectedRoute = ({ children }) => {
-  const { user, isLoggingOutRef } = useContext(AuthContext);
-  if (!user) {
-    return <Navigate to={isLoggingOutRef?.current ? '/' : '/login'} replace />;
+  const { user, adminUser, isLoggingOutRef } = useContext(AuthContext);
+  if (!user || user.role === 'admin') {
+    if (isLoggingOutRef?.current) {
+      return <Navigate to="/" replace />;
+    }
+    if (adminUser && !user) {
+      return <Navigate to="/admin" replace />;
+    }
+    return <Navigate to="/login" replace />;
   }
   return children;
 };
 
 // Admin Protected Route Guard
 const AdminRoute = ({ children }) => {
-  const { user, isLoggingOutRef } = useContext(AuthContext);
-  if (!user || user.role !== 'admin') {
+  const { adminUser, isLoggingOutRef } = useContext(AuthContext);
+  if (!adminUser || adminUser.role !== 'admin') {
     return <Navigate to={isLoggingOutRef?.current ? '/' : '/admin-login'} replace />;
   }
   return children;

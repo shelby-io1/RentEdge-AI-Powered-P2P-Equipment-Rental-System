@@ -54,7 +54,7 @@ const ALL_BOOKING_STATUSES = [
 ];
 
 const AdminDashboard = () => {
-  const { user: adminUser, logout } = useContext(AuthContext);
+  const { adminUser, adminToken, adminLogout } = useContext(AuthContext);
   const navigate = useNavigate();
 
   const [activeSection, setActiveSection] = useState('overview'); // overview | users | equipment | orders | disputes | reviews
@@ -114,9 +114,9 @@ const AdminDashboard = () => {
   const [reviewsLoading, setReviewsLoading] = useState(false);
 
   const getAuthConfig = useCallback(() => {
-    const token = localStorage.getItem('rentedge_token');
+    const token = adminToken || localStorage.getItem('rentedge_admin_token');
     return token ? { headers: { Authorization: `Bearer ${token}` } } : {};
-  }, []);
+  }, [adminToken]);
 
   const showNotice = useCallback((msg) => {
     setStatusMsg(msg);
@@ -463,7 +463,7 @@ const AdminDashboard = () => {
 
   const handleAdminLogout = () => {
     navigate('/', { replace: true });
-    logout();
+    adminLogout();
   };
 
   const navItems = [

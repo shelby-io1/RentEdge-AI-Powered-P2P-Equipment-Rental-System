@@ -5,7 +5,7 @@ import { Zap, ShieldCheck, ArrowLeft, Lock, Eye, EyeOff } from 'lucide-react';
 import axios from 'axios';
 
 const AdminLogin = () => {
-  const { login } = useContext(AuthContext);
+  const { adminLogin } = useContext(AuthContext);
   const navigate = useNavigate();
 
   const [email, setEmail] = useState('');
@@ -20,7 +20,7 @@ const AdminLogin = () => {
     setLoading(true);
     try {
       const res = await axios.post('/api/auth/admin-login', { email, password });
-      login(res.data.user, res.data.token);
+      adminLogin(res.data.user, res.data.token);
       navigate('/admin');
     } catch (err) {
       if (!err.response || err.response.status === 404 || err.response.status >= 502) {
