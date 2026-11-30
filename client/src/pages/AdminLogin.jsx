@@ -22,7 +22,11 @@ const AdminLogin = () => {
       login(res.data.user, res.data.token);
       navigate('/admin');
     } catch (err) {
-      setError(err.response?.data?.message || 'Invalid admin credentials. Access denied.');
+      if (!err.response || err.response.status === 404 || err.response.status >= 502) {
+        setError('Unable to reach the RentEdge server. Please try again in a few seconds.');
+      } else {
+        setError(err.response?.data?.message || 'Invalid admin credentials. Access denied.');
+      }
     } finally {
       setLoading(false);
     }

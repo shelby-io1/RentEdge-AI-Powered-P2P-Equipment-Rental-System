@@ -1,3 +1,4 @@
+import os
 from flask import Flask, request, jsonify
 from flask_cors import CORS
 from recommender import HybridRecommender
@@ -41,5 +42,7 @@ def recommend():
         return jsonify({"success": False, "error": str(e)}), 500
 
 if __name__ == '__main__':
-    print("[RentEdge AI Microservice Running]: http://localhost:5001")
-    app.run(host='0.0.0.0', port=5001, debug=True)
+    port = int(os.environ.get('PORT', 5001))
+    debug = os.environ.get('FLASK_DEBUG', 'false').lower() == 'true'
+    print(f"[RentEdge AI Microservice Running]: http://0.0.0.0:{port}")
+    app.run(host='0.0.0.0', port=port, debug=debug)

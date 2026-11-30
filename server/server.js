@@ -1,6 +1,7 @@
 const express = require('express');
 const cors = require('cors');
 const dotenv = require('dotenv');
+const mongoose = require('mongoose');
 const connectDB = require('./config/db');
 
 dotenv.config();
@@ -8,8 +9,23 @@ dotenv.config();
 const app = express();
 
 // Middleware
-app.use(cors());
-app.use(express.json());
+const allowedOrigins = (process.env.CORS_ORIGIN || '')
+  .split(',')
+  .map((o) => o.trim().replace(/\/+$/, ''))
+  .filter(Boolean);
+
+app.use(
+  cors({
+    origin: (origin, callback) => {
+      if (!origin || allowedOrigins.length === 0 || allowedOrigins.includes(origin.replace(/\/+$/, ''))) {
+        return callback(null, true);
+      }
+      return callback(new Error(`CORS blocked for origin: ${origin}`));
+    },
+    credentials: true
+  })
+);
+app.use(express.json({ limit: '10mb' }));
 
 // Root API Welcome & Status Route
 app.get('/', (req, res) => {
@@ -1535,7 +1551,13 @@ app.post('/api/messages', async (req, res) => {
 
 // HEALTH CHECK
 app.get('/api/health', (req, res) => {
-  res.json({ status: 'OK', app: 'RentEdge API Gateway', timestamp: new Date() });
+  const dbStates = { 0: 'disconnected', 1: 'connected', 2: 'connecting', 3: 'disconnecting' };
+  res.json({
+    status: 'OK',
+    app: 'RentEdge API Gateway',
+    database: dbStates[mongoose.connection.readyState] || 'unknown',
+    timestamp: new Date()
+  });
 });
 
 const PORT = process.env.PORT || 5000;

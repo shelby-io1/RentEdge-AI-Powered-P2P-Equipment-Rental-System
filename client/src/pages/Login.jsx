@@ -24,7 +24,11 @@ const Login = () => {
         navigate('/home');
       }
     } catch (err) {
-      setError(err.response?.data?.message || 'Invalid email or password. Please check your credentials.');
+      if (!err.response || err.response.status === 404 || err.response.status >= 502) {
+        setError('Unable to reach the RentEdge server. Please try again in a few seconds.');
+      } else {
+        setError(err.response?.data?.message || 'Invalid email or password. Please check your credentials.');
+      }
     }
   };
 
