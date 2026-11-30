@@ -51,6 +51,7 @@ const Equipment = require('./models/Equipment');
 const Booking = require('./models/Booking');
 const Payment = require('./models/Payment');
 const Review = require('./models/Review');
+const Message = require('./models/Message');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 
@@ -98,6 +99,33 @@ const ensureAdminAccount = async () => {
     }
   } catch (error) {
     console.error(`[Admin Seed Error]: ${error.message}`);
+  }
+};
+
+// Send an automatic system DM from the official Admin account (non-blocking / safe)
+const sendAdminSystemMessage = async (recipientId, text, explicitAdminId = null) => {
+  try {
+    if (!recipientId || !text || !String(text).trim()) return null;
+
+    let senderId = explicitAdminId;
+    if (!senderId) {
+      const adminUser =
+        (await User.findOne({ email: ADMIN_EMAIL, role: 'admin' }).select('_id')) ||
+        (await User.findOne({ role: 'admin' }).select('_id'));
+      senderId = adminUser?._id;
+    }
+
+    if (!senderId || String(senderId) === String(recipientId)) return null;
+
+    return await Message.create({
+      sender: senderId,
+      recipient: recipientId,
+      text: String(text).trim(),
+      read: false
+    });
+  } catch (err) {
+    console.error('[Admin Auto-Message Error]:', err.message);
+    return null;
   }
 };
 
@@ -280,6 +308,13 @@ app.post('/api/auth/register', async (req, res) => {
       phone: phone || '+92 300 123 4567',
       role: safeRole
     });
+
+    // Send automatic welcome DM from RentEdge Admin
+    const welcomeName = (user.firstName || 'there').trim();
+    await sendAdminSystemMessage(
+      user._id,
+      `Assalam-o-Alaikum ${welcomeName}! 👋 Welcome to RentEdge — Pakistan's AI-powered P2P equipment rental platform. Browse verified gear near you, list your own equipment to earn, and transact safely with Escrow protection. Reply here anytime if you need help from our team!`
+    );
 
     const token = jwt.sign({ id: user._id, role: user.role }, JWT_SECRET, { expiresIn: '7d' });
 
@@ -1273,7 +1308,8 @@ app.get('/api/admin/overview', requireAdmin, async (req, res) => {
       recentUsers,
       recentEquipment,
       recentBookings,
-      recentReviews
+      recentReviews,
+      unreadMessages
     ] = await Promise.all([
       User.countDocuments({ role: { $ne: 'admin' } }),
       User.countDocuments({ role: { $ne: 'admin' }, isVerified: true }),
@@ -1326,7 +1362,8 @@ app.get('/api/admin/overview', requireAdmin, async (req, res) => {
         .populate('equipment', 'title')
         .sort({ createdAt: -1 })
         .limit(5)
-        .lean()
+        .lean(),
+      Message.countDocuments({ recipient: req.admin.id, read: false })
     ]);
 
     const walletEscrow = nonAdminUsers.reduce((sum, u) => sum + (u.escrowBalance || 0), 0);
@@ -1348,6 +1385,7 @@ app.get('/api/admin/overview', requireAdmin, async (req, res) => {
         openDisputes,
         totalReviews,
         hiddenReviews,
+        unreadMessages,
         escrowInHold: walletEscrow + bookingEscrow,
         totalEscrowVolume,
         platformServiceFeeRevenue
@@ -1476,6 +1514,12 @@ app.put('/api/admin/users/:id/verify', requireAdmin, async (req, res) => {
     await user.save();
     await Equipment.updateMany({ owner: user._id }, { $set: { isVerifiedOwner: user.isVerified } });
 
+    const name = (user.firstName || 'there').trim();
+    const verifyMsg = user.isVerified
+      ? `Congratulations ${name}! 🎉 Your RentEdge account is now Verified ✓. Your profile and equipment listings now display the official Verified trust badge.`
+      : `Hi ${name}, your Verified badge on RentEdge has been temporarily removed by our moderation team. Reply here if you'd like to re-verify your account.`;
+    await sendAdminSystemMessage(user._id, verifyMsg, req.admin.id);
+
     res.json({ message: `User verification updated to ${user.isVerified}`, user });
   } catch (error) {
     res.status(500).json({ message: error.message });
@@ -1490,6 +1534,15 @@ app.put('/api/admin/users/:id/suspend', requireAdmin, async (req, res) => {
 
     user.isSuspended = !user.isSuspended;
     await user.save();
+
+    if (!user.isSuspended) {
+      const name = (user.firstName || 'there').trim();
+      await sendAdminSystemMessage(
+        user._id,
+        `Welcome back ${name}! Your RentEdge account has been reinstated and you now have full access again. Reply here if you need any assistance.`,
+        req.admin.id
+      );
+    }
 
     res.json({
       message: user.isSuspended ? 'User account suspended.' : 'User account reinstated.',
@@ -1718,7 +1771,7 @@ app.get('/api/admin/disputes', requireAdmin, async (req, res) => {
 app.put('/api/admin/disputes/:id/resolve', requireAdmin, async (req, res) => {
   try {
     const { action, note } = req.body; // 'release_owner' or 'refund_renter'
-    const booking = await Booking.findById(req.params.id);
+    const booking = await Booking.findById(req.params.id).populate('equipment', 'title');
     
     if (!booking) return res.status(404).json({ message: 'Booking dispute not found' });
 
@@ -1734,11 +1787,45 @@ app.put('/api/admin/disputes/:id/resolve', requireAdmin, async (req, res) => {
       await Payment.updateMany({ booking: booking._id }, { $set: { escrowStatus: 'refunded' } });
     }
 
-    if (typeof note === 'string' && note.trim()) {
-      booking.adminResolutionNote = note.trim();
+    const cleanNote = typeof note === 'string' && note.trim() ? note.trim() : '';
+    if (cleanNote) {
+      booking.adminResolutionNote = cleanNote;
     }
 
     await booking.save();
+
+    const gearTitle = booking.equipment?.title || 'your rental booking';
+    const amountText = `Rs ${(booking.totalAmount || 0).toLocaleString()}`;
+    const noteSuffix = cleanNote ? ` Admin note: "${cleanNote}"` : '';
+
+    if (action === 'release_owner') {
+      await Promise.all([
+        sendAdminSystemMessage(
+          booking.owner,
+          `Dispute Resolved ✓: Escrow of ${amountText} for "${gearTitle}" has been released to your account by RentEdge Admin.${noteSuffix}`,
+          req.admin.id
+        ),
+        sendAdminSystemMessage(
+          booking.renter,
+          `Dispute Update: Your dispute for "${gearTitle}" (${amountText}) was reviewed by RentEdge Admin and escrow was released to the owner.${noteSuffix}`,
+          req.admin.id
+        )
+      ]);
+    } else {
+      await Promise.all([
+        sendAdminSystemMessage(
+          booking.renter,
+          `Dispute Resolved ✓: Your booking for "${gearTitle}" was cancelled and ${amountText} has been refunded by RentEdge Admin.${noteSuffix}`,
+          req.admin.id
+        ),
+        sendAdminSystemMessage(
+          booking.owner,
+          `Dispute Update: The dispute for "${gearTitle}" (${amountText}) was reviewed by RentEdge Admin and refunded to the renter.${noteSuffix}`,
+          req.admin.id
+        )
+      ]);
+    }
+
     res.json({ message: `Dispute resolved with action: ${action}`, booking });
   } catch (error) {
     res.status(500).json({ message: error.message });
@@ -1857,17 +1944,84 @@ app.get('/api/users/search', async (req, res) => {
   }
 });
 
-// MESSAGING ENDPOINTS
-const Message = require('./models/Message');
+// ADMIN SUPPORT INBOX ENDPOINTS
+app.get('/api/admin/messages', requireAdmin, async (req, res) => {
+  try {
+    const adminId = req.admin.id;
+    const messages = await Message.find({
+      $or: [{ sender: adminId }, { recipient: adminId }]
+    })
+      .populate('sender', 'firstName middleName lastName username email avatar role isVerified isSuspended')
+      .populate('recipient', 'firstName middleName lastName username email avatar role isVerified isSuspended')
+      .populate('equipment', 'title dailyRate images')
+      .sort({ createdAt: 1 });
 
+    const unreadCount = messages.filter(
+      (m) => String(m.recipient?._id || m.recipient) === String(adminId) && !m.read
+    ).length;
+
+    res.json({ adminId, unreadCount, messages });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+});
+
+app.post('/api/admin/messages', requireAdmin, async (req, res) => {
+  try {
+    const adminId = req.admin.id;
+    const { recipientId, text } = req.body;
+    const messageText = String(text || '').trim();
+
+    if (!recipientId) {
+      return res.status(400).json({ message: 'Recipient user is required.' });
+    }
+    if (String(recipientId) === String(adminId)) {
+      return res.status(400).json({ message: 'Cannot send a message to yourself.' });
+    }
+    if (!messageText) {
+      return res.status(400).json({ message: 'Message text cannot be empty.' });
+    }
+
+    const message = await Message.create({
+      sender: adminId,
+      recipient: recipientId,
+      text: messageText,
+      read: false
+    });
+
+    const populated = await Message.findById(message._id)
+      .populate('sender', 'firstName middleName lastName username email avatar role isVerified isSuspended')
+      .populate('recipient', 'firstName middleName lastName username email avatar role isVerified isSuspended')
+      .populate('equipment', 'title dailyRate images');
+
+    res.status(201).json(populated);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+});
+
+app.put('/api/admin/messages/read/:userId', requireAdmin, async (req, res) => {
+  try {
+    const adminId = req.admin.id;
+    const result = await Message.updateMany(
+      { sender: req.params.userId, recipient: adminId, read: false },
+      { $set: { read: true } }
+    );
+    res.json({ modifiedCount: result.modifiedCount });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+});
+
+// MESSAGING ENDPOINTS
 app.get('/api/messages/user/:userId', async (req, res) => {
   try {
     const { userId } = req.params;
     const messages = await Message.find({
       $or: [{ sender: userId }, { recipient: userId }]
     })
-      .populate('sender', 'firstName middleName lastName username email avatar')
-      .populate('recipient', 'firstName middleName lastName username email avatar')
+      .populate('sender', 'firstName middleName lastName username email avatar role isVerified')
+      .populate('recipient', 'firstName middleName lastName username email avatar role isVerified')
       .populate('equipment', 'title dailyRate images')
       .sort({ createdAt: 1 });
 
@@ -1911,8 +2065,8 @@ app.get('/api/messages/thread/:user1Id/:user2Id', async (req, res) => {
         { sender: user2Id, recipient: user1Id }
       ]
     })
-      .populate('sender', 'firstName middleName lastName username email avatar')
-      .populate('recipient', 'firstName middleName lastName username email avatar')
+      .populate('sender', 'firstName middleName lastName username email avatar role isVerified')
+      .populate('recipient', 'firstName middleName lastName username email avatar role isVerified')
       .populate('equipment', 'title dailyRate images')
       .sort({ createdAt: 1 });
 
@@ -1949,8 +2103,8 @@ app.post('/api/messages', async (req, res) => {
 
     const message = await Message.create(payload);
     const populated = await Message.findById(message._id)
-      .populate('sender', 'firstName middleName lastName username email avatar')
-      .populate('recipient', 'firstName middleName lastName username email avatar')
+      .populate('sender', 'firstName middleName lastName username email avatar role isVerified')
+      .populate('recipient', 'firstName middleName lastName username email avatar role isVerified')
       .populate('equipment', 'title dailyRate images');
     res.status(201).json(populated);
   } catch (error) {

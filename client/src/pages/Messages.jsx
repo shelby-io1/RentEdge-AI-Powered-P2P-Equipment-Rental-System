@@ -2,7 +2,7 @@ import React, { useState, useContext, useEffect, useRef, useCallback } from 'rea
 import { Link, useLocation } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
 import {
-  Send, Search, Check, CheckCheck, MessageSquare, Plus, X, Loader2, ArrowLeft
+  Send, Search, Check, CheckCheck, MessageSquare, Plus, X, Loader2, ArrowLeft, Zap, ShieldCheck
 } from 'lucide-react';
 import axios from 'axios';
 
@@ -68,13 +68,15 @@ const Messages = () => {
         if (!otherUser || !otherUser._id) return;
 
         const otherId = String(otherUser._id);
+        const isAdminContact = otherUser.role === 'admin';
         if (!contactMap[otherId]) {
           contactMap[otherId] = {
             id: otherId,
-            name: getFullName(otherUser),
+            name: isAdminContact ? 'RentEdge Admin' : getFullName(otherUser),
             username: otherUser.username || '',
             avatarUrl: otherUser.avatar || '',
             initials: getInitials(otherUser),
+            isAdmin: isAdminContact,
             itemTitle: msg.equipment?.title || '',
             equipment: msg.equipment || null,
             lastMessage: msg.text || msg.content || '',
@@ -355,7 +357,9 @@ const Messages = () => {
                       <div className={`w-10 h-10 rounded-full text-white flex items-center justify-center font-bold text-xs shadow-xs overflow-hidden ${
                         hasUnread ? 'bg-gray-900 ring-2 ring-red-500 ring-offset-1' : 'bg-gray-900'
                       }`}>
-                        {contact.avatarUrl ? (
+                        {contact.isAdmin ? (
+                          <Zap className="w-4 h-4 fill-white text-white" />
+                        ) : contact.avatarUrl ? (
                           <img src={contact.avatarUrl} alt={contact.name} className="w-full h-full object-cover" />
                         ) : (
                           <span>{contact.initials}</span>
@@ -367,16 +371,26 @@ const Messages = () => {
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between gap-2">
-                        <h4 className={`text-xs truncate ${hasUnread ? 'font-extrabold text-gray-950' : 'font-bold text-gray-900'}`}>
-                          {contact.name}
-                        </h4>
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          <h4 className={`text-xs truncate ${hasUnread ? 'font-extrabold text-gray-950' : 'font-bold text-gray-900'}`}>
+                            {contact.name}
+                          </h4>
+                          {contact.isAdmin && (
+                            <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-gray-900 text-white text-[9px] font-bold shrink-0">
+                              <ShieldCheck className="w-2.5 h-2.5 text-emerald-400" />
+                              Official
+                            </span>
+                          )}
+                        </div>
                         <span className={`text-[10px] shrink-0 ${hasUnread ? 'text-red-600 font-bold' : 'text-gray-400'}`}>
                           {contact.time}
                         </span>
                       </div>
-                      {contact.username && (
+                      {contact.isAdmin ? (
+                        <p className="text-[10px] text-emerald-700 font-semibold truncate">RentEdge Support & Alerts</p>
+                      ) : contact.username ? (
                         <p className="text-[10px] text-indigo-600 font-semibold truncate">@{contact.username}</p>
-                      )}
+                      ) : null}
                       {contact.itemTitle && (
                         <p className="text-[11px] text-gray-500 font-medium truncate mt-0.5">{contact.itemTitle}</p>
                       )}
@@ -439,35 +453,60 @@ const Messages = () => {
                     <ArrowLeft className="w-4 h-4" />
                   </button>
 
-                  <Link
-                    to={`/user/${activeContact.id}`}
-                    className="flex items-center gap-2.5 sm:gap-3 min-w-0 group"
-                  >
-                    <div className="w-9 h-9 rounded-full bg-gray-900 text-white flex items-center justify-center font-bold text-xs overflow-hidden shrink-0 group-hover:ring-2 group-hover:ring-gray-900 group-hover:ring-offset-1 transition-all">
-                      {activeContact.avatarUrl ? (
-                        <img src={activeContact.avatarUrl} alt={activeContact.name} className="w-full h-full object-cover" />
-                      ) : (
-                        <span>{activeContact.initials}</span>
-                      )}
+                  {activeContact.isAdmin ? (
+                    <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+                      <div className="w-9 h-9 rounded-full bg-gray-900 text-white flex items-center justify-center shrink-0 shadow-xs">
+                        <Zap className="w-4 h-4 fill-white text-white" />
+                      </div>
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <h3 className="font-bold text-xs text-gray-900 truncate">{activeContact.name}</h3>
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-gray-900 text-white text-[9px] font-bold">
+                            <ShieldCheck className="w-3 h-3 text-emerald-400" />
+                            Official
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-gray-500 truncate">Official RentEdge Support · Reply anytime</p>
+                      </div>
                     </div>
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <h3 className="font-bold text-xs text-gray-900 truncate group-hover:underline">{activeContact.name}</h3>
-                        {activeContact.username && (
-                          <span className="text-[11px] text-indigo-600 font-semibold group-hover:underline">@{activeContact.username}</span>
+                  ) : (
+                    <Link
+                      to={`/user/${activeContact.id}`}
+                      className="flex items-center gap-2.5 sm:gap-3 min-w-0 group"
+                    >
+                      <div className="w-9 h-9 rounded-full bg-gray-900 text-white flex items-center justify-center font-bold text-xs overflow-hidden shrink-0 group-hover:ring-2 group-hover:ring-gray-900 group-hover:ring-offset-1 transition-all">
+                        {activeContact.avatarUrl ? (
+                          <img src={activeContact.avatarUrl} alt={activeContact.name} className="w-full h-full object-cover" />
+                        ) : (
+                          <span>{activeContact.initials}</span>
                         )}
                       </div>
-                      {activeItemTitle ? (
-                        <p className="text-[11px] text-gray-500 font-medium truncate">Re: {activeItemTitle}</p>
-                      ) : (
-                        <p className="text-[11px] text-gray-400">View profile · Direct Message</p>
-                      )}
-                    </div>
-                  </Link>
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <h3 className="font-bold text-xs text-gray-900 truncate group-hover:underline">{activeContact.name}</h3>
+                          {activeContact.username && (
+                            <span className="text-[11px] text-indigo-600 font-semibold group-hover:underline">@{activeContact.username}</span>
+                          )}
+                        </div>
+                        {activeItemTitle ? (
+                          <p className="text-[11px] text-gray-500 font-medium truncate">Re: {activeItemTitle}</p>
+                        ) : (
+                          <p className="text-[11px] text-gray-400">View profile · Direct Message</p>
+                        )}
+                      </div>
+                    </Link>
+                  )}
                 </div>
 
-                <span className="hidden sm:inline-flex text-[10px] bg-emerald-50 text-emerald-700 font-semibold px-2.5 py-1 rounded-full border border-emerald-200 shrink-0">
-                  Escrow Protected Chat 🔒
+                <span className="hidden sm:inline-flex items-center gap-1 text-[10px] bg-emerald-50 text-emerald-700 font-semibold px-2.5 py-1 rounded-full border border-emerald-200 shrink-0">
+                  {activeContact.isAdmin ? (
+                    <>
+                      <ShieldCheck className="w-3 h-3" />
+                      Official Support
+                    </>
+                  ) : (
+                    'Escrow Protected Chat 🔒'
+                  )}
                 </span>
               </div>
 

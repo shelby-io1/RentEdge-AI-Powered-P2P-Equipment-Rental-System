@@ -4,9 +4,10 @@ import { AuthContext } from '../context/AuthContext';
 import {
   Zap, ShieldCheck, Users, Package, AlertTriangle, CheckCircle, Lock, RefreshCw, Trash2, MapPin, X,
   BarChart3, ShoppingBag, Star, LogOut, Search, Download, Ban, Eye, EyeOff, Sparkles,
-  ChevronLeft, ChevronRight, CreditCard, Menu, ExternalLink, TrendingUp
+  ChevronLeft, ChevronRight, CreditCard, Menu, ExternalLink, TrendingUp, MessageSquare
 } from 'lucide-react';
 import axios from 'axios';
+import AdminMessagesPanel from '../components/AdminMessagesPanel';
 
 const getFullName = (u) =>
   [u?.firstName, u?.middleName, u?.lastName].filter(Boolean).join(' ') || 'User';
@@ -57,11 +58,12 @@ const AdminDashboard = () => {
   const { adminUser, adminToken, adminLogout } = useContext(AuthContext);
   const navigate = useNavigate();
 
-  const [activeSection, setActiveSection] = useState('overview'); // overview | users | equipment | orders | disputes | reviews
+  const [activeSection, setActiveSection] = useState('overview'); // overview | users | equipment | orders | disputes | reviews | messages
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [statusMsg, setStatusMsg] = useState('');
   const [confirmModal, setConfirmModal] = useState(null);
   const [inspectUser, setInspectUser] = useState(null);
+  const [messageTargetUser, setMessageTargetUser] = useState(null);
 
   // Overview state
   const [overview, setOverview] = useState({
@@ -69,7 +71,7 @@ const AdminDashboard = () => {
       totalUsers: 0, verifiedUsers: 0, unverifiedUsers: 0, suspendedUsers: 0,
       activeListings: 0, featuredListings: 0, totalBookings: 0, activeBookings: 0,
       completedBookings: 0, openDisputes: 0, totalReviews: 0, hiddenReviews: 0,
-      escrowInHold: 0, totalEscrowVolume: 0, platformServiceFeeRevenue: 0
+      unreadMessages: 0, escrowInHold: 0, totalEscrowVolume: 0, platformServiceFeeRevenue: 0
     },
     categoryBreakdown: [],
     cityBreakdown: [],
@@ -466,13 +468,27 @@ const AdminDashboard = () => {
     adminLogout();
   };
 
+  const handleUnreadMessagesChange = useCallback((count) => {
+    setOverview((prev) => ({
+      ...prev,
+      kpis: { ...prev.kpis, unreadMessages: count }
+    }));
+  }, []);
+
   const navItems = [
     { id: 'overview', label: 'Overview', icon: BarChart3 },
     { id: 'users', label: 'Users', icon: Users, badge: overview.kpis.totalUsers },
     { id: 'equipment', label: 'Equipment', icon: Package, badge: overview.kpis.activeListings },
     { id: 'orders', label: 'Orders & Escrow', icon: ShoppingBag, badge: overview.kpis.totalBookings },
     { id: 'disputes', label: 'Disputes', icon: AlertTriangle, badge: overview.kpis.openDisputes, alert: overview.kpis.openDisputes > 0 },
-    { id: 'reviews', label: 'Reviews', icon: Star, badge: overview.kpis.totalReviews }
+    { id: 'reviews', label: 'Reviews', icon: Star, badge: overview.kpis.totalReviews },
+    {
+      id: 'messages',
+      label: 'Support Inbox',
+      icon: MessageSquare,
+      badge: overview.kpis.unreadMessages || 0,
+      alert: (overview.kpis.unreadMessages || 0) > 0
+    }
   ];
 
   const sectionMeta = {
@@ -481,7 +497,8 @@ const AdminDashboard = () => {
     equipment: { title: 'Equipment Moderation', subtitle: 'Search, filter, promote Featured listings, and moderate catalog gear' },
     orders: { title: 'Orders & Escrow Ledger', subtitle: 'Track all rental bookings, payment transactions, and service fee revenue' },
     disputes: { title: 'Dispute Resolution Center', subtitle: 'Review open escrow cases and issue renter refunds or owner payouts' },
-    reviews: { title: 'Reviews Moderation', subtitle: 'Audit community ratings and hide abusive or spam reviews' }
+    reviews: { title: 'Reviews Moderation', subtitle: 'Audit community ratings and hide abusive or spam reviews' },
+    messages: { title: 'Admin Support Inbox', subtitle: 'Read user replies to automated RentEdge Admin alerts and message users directly' }
   };
 
   const maxCategoryCount = Math.max(1, ...overview.categoryBreakdown.map((c) => c.count));
@@ -1881,6 +1898,14 @@ const AdminDashboard = () => {
               </div>
             </div>
           )}
+          {/* ===================== SECTION 7: SUPPORT INBOX ===================== */}
+          {activeSection === 'messages' && (
+            <AdminMessagesPanel
+              initialUser={messageTargetUser}
+              onClearInitialUser={() => setMessageTargetUser(null)}
+              onUnreadChange={handleUnreadMessagesChange}
+            />
+          )}
           </div>
         </div>
       </div>
@@ -1951,6 +1976,16 @@ const AdminDashboard = () => {
                 <ExternalLink className="w-3.5 h-3.5" /> Public Profile
               </Link>
               <button
+                onClick={() => {
+                  setMessageTargetUser(inspectUser);
+                  setInspectUser(null);
+                  setActiveSection('messages');
+                }}
+                className="flex-1 min-w-[130px] py-2.5 px-3 bg-gray-900 hover:bg-black text-white rounded-xl flex items-center justify-center gap-1.5"
+              >
+                <MessageSquare className="w-3.5 h-3.5" /> Message User
+              </button>
+              <button
                 onClick={() => handleToggleVerify(inspectUser)}
                 className="flex-1 min-w-[130px] py-2.5 px-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl"
               >
@@ -1958,9 +1993,9 @@ const AdminDashboard = () => {
               </button>
               <button
                 onClick={() => handleToggleSuspend(inspectUser)}
-                className="w-full py-2.5 px-3 bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 rounded-xl"
+                className="flex-1 min-w-[130px] py-2.5 px-3 bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 rounded-xl"
               >
-                {inspectUser.isSuspended ? 'Reinstate Suspended Account' : 'Suspend Account'}
+                {inspectUser.isSuspended ? 'Reinstate Account' : 'Suspend Account'}
               </button>
             </div>
           </div>
