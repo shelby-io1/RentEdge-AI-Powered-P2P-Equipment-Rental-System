@@ -1,4 +1,4 @@
-import React, { useState, useContext } from 'react';
+import React, { useState, useContext, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
 import { Zap, ArrowLeft, Eye, EyeOff } from 'lucide-react';
@@ -12,6 +12,14 @@ const Login = () => {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    const notice = sessionStorage.getItem('rentedge_auth_notice');
+    if (notice) {
+      setError(notice);
+      sessionStorage.removeItem('rentedge_auth_notice');
+    }
+  }, []);
 
   const handleSubmit = async (e) => {
     e.preventDefault();

@@ -126,6 +126,100 @@ const requireAdmin = (req, res, next) => {
 const USERNAME_REGEX = /^[a-z0-9._]{3,20}$/;
 const normalizeUsername = (raw = '') => raw.trim().toLowerCase().replace(/^@+/, '');
 
+// Enforce active (non-deleted, non-suspended) account on authenticated API requests
+const enforceActiveAccount = async (req, res, next) => {
+  const skipPaths = ['/auth/login', '/auth/admin-login', '/auth/register', '/health'];
+  if (skipPaths.includes(req.path)) {
+    return next();
+  }
+
+  const authHeader = req.headers.authorization || '';
+  if (!authHeader.startsWith('Bearer ')) {
+    return next();
+  }
+
+  const token = authHeader.slice(7);
+  try {
+    const decoded = jwt.verify(token, JWT_SECRET);
+    if (decoded.role === 'admin') {
+      return next();
+    }
+
+    const dbUser = await User.findById(decoded.id).select('isSuspended isVerified role');
+    if (!dbUser) {
+      return res.status(401).json({
+        code: 'ACCOUNT_DELETED',
+        message: 'Your account has been deleted by an administrator.'
+      });
+    }
+    if (dbUser.isSuspended) {
+      return res.status(403).json({
+        code: 'ACCOUNT_SUSPENDED',
+        message: 'Your account has been suspended by an administrator.'
+      });
+    }
+
+    req.authUser = dbUser;
+    return next();
+  } catch (err) {
+    if (req.path === '/auth/session') {
+      return res.status(401).json({
+        code: 'SESSION_EXPIRED',
+        message: 'Your session has expired. Please sign in again.'
+      });
+    }
+    return next();
+  }
+};
+
+app.use('/api', enforceActiveAccount);
+
+// LIVE SESSION STATUS CHECK (detects immediate suspension/deletion + syncs verification badge)
+app.get('/api/auth/session', async (req, res) => {
+  const authHeader = req.headers.authorization || '';
+  if (!authHeader.startsWith('Bearer ')) {
+    return res.status(401).json({
+      code: 'SESSION_EXPIRED',
+      message: 'Authentication required.'
+    });
+  }
+
+  if (req.authUser) {
+    return res.json({
+      active: true,
+      isVerified: Boolean(req.authUser.isVerified),
+      role: req.authUser.role
+    });
+  }
+
+  try {
+    const decoded = jwt.verify(authHeader.slice(7), JWT_SECRET);
+    const dbUser = await User.findById(decoded.id).select('isSuspended isVerified role');
+    if (!dbUser) {
+      return res.status(401).json({
+        code: 'ACCOUNT_DELETED',
+        message: 'Your account has been deleted by an administrator.'
+      });
+    }
+    if (dbUser.isSuspended) {
+      return res.status(403).json({
+        code: 'ACCOUNT_SUSPENDED',
+        message: 'Your account has been suspended by an administrator.'
+      });
+    }
+    return res.json({
+      active: true,
+      isVerified: Boolean(dbUser.isVerified),
+      role: dbUser.role
+    });
+  } catch (err) {
+    return res.status(401).json({
+      code: 'SESSION_EXPIRED',
+      message: 'Your session has expired. Please sign in again.'
+    });
+  }
+});
+
 // AUTH ENDPOINTS
 app.post('/api/auth/register', async (req, res) => {
   try {
