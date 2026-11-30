@@ -123,12 +123,26 @@ const requireAdmin = (req, res, next) => {
   }
 };
 
+const USERNAME_REGEX = /^[a-z0-9._]{3,20}$/;
+const normalizeUsername = (raw = '') => raw.trim().toLowerCase().replace(/^@+/, '');
+
 // AUTH ENDPOINTS
 app.post('/api/auth/register', async (req, res) => {
   try {
-    const { firstName, lastName, email, password, phone, role } = req.body;
+    const { firstName, lastName, username, email, password, phone, role } = req.body;
     const cleanEmail = email ? email.trim().toLowerCase() : '';
+    const cleanUsername = normalizeUsername(username || '');
     
+    // Server-side Username validation
+    if (!cleanUsername) {
+      return res.status(400).json({ message: 'Please choose a username.' });
+    }
+    if (!USERNAME_REGEX.test(cleanUsername)) {
+      return res.status(400).json({
+        message: 'Username must be 3–20 characters using lowercase letters, numbers, dots, or underscores.'
+      });
+    }
+
     // Server-side Email constraint validation
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!cleanEmail || !emailRegex.test(cleanEmail)) {
@@ -152,6 +166,11 @@ app.post('/api/auth/register', async (req, res) => {
       return res.status(400).json({ message: 'User already exists with this email' });
     }
 
+    const existingUsername = await User.findOne({ username: cleanUsername }).select('_id');
+    if (existingUsername) {
+      return res.status(400).json({ message: `@${cleanUsername} is already taken. Please choose another username.` });
+    }
+
     const salt = await bcrypt.genSalt(10);
     const passwordHash = await bcrypt.hash(password, salt);
 
@@ -161,6 +180,7 @@ app.post('/api/auth/register', async (req, res) => {
     user = await User.create({
       firstName,
       lastName,
+      username: cleanUsername,
       email: cleanEmail,
       passwordHash,
       phone: phone || '+92 300 123 4567',
@@ -193,9 +213,6 @@ app.post('/api/auth/register', async (req, res) => {
     res.status(500).json({ message: error.message });
   }
 });
-
-const USERNAME_REGEX = /^[a-z0-9._]{3,20}$/;
-const normalizeUsername = (raw = '') => raw.trim().toLowerCase().replace(/^@+/, '');
 
 // LIVE USERNAME AVAILABILITY CHECK
 app.get('/api/auth/check-username', async (req, res) => {
@@ -1410,39 +1427,30 @@ app.put('/api/admin/reviews/:id/visibility', requireAdmin, async (req, res) => {
   }
 });
 
-// USER SEARCH FOR DIRECT MESSAGING
+// USER SEARCH FOR DIRECT MESSAGING (EXACT COMPLETE @USERNAME ONLY)
 app.get('/api/users/search', async (req, res) => {
   try {
-    const rawQ = (req.query.q || '').trim();
     const excludeUserId = req.query.excludeUserId || '';
-    const cleanQ = rawQ.replace(/^@+/, '').trim();
+    const cleanQ = normalizeUsername(req.query.q || '');
 
-    // Do not expose accounts until the user types at least 2 characters
-    if (cleanQ.length < 2) {
+    // Only match when a valid, complete @username is provided
+    if (!cleanQ || !USERNAME_REGEX.test(cleanQ)) {
       return res.json([]);
     }
 
-    const query = { role: { $ne: 'admin' } };
+    const query = {
+      username: cleanQ,
+      role: { $ne: 'admin' },
+      isSuspended: { $ne: true }
+    };
     if (excludeUserId) {
       query._id = { $ne: excludeUserId };
     }
 
-    const tokens = cleanQ.split(/\s+/).filter(Boolean);
-    query.$and = tokens.map((token) => ({
-      $or: [
-        { username: { $regex: token, $options: 'i' } },
-        { firstName: { $regex: token, $options: 'i' } },
-        { middleName: { $regex: token, $options: 'i' } },
-        { lastName: { $regex: token, $options: 'i' } }
-      ]
-    }));
+    const user = await User.findOne(query)
+      .select('firstName middleName lastName username avatar isVerified');
 
-    const users = await User.find(query)
-      .select('firstName middleName lastName username avatar isVerified')
-      .sort({ username: -1, createdAt: -1 })
-      .limit(12);
-
-    res.json(users);
+    res.json(user ? [user] : []);
   } catch (error) {
     res.status(500).json({ message: error.message });
   }

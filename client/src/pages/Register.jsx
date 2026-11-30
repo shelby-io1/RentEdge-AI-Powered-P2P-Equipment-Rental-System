@@ -1,8 +1,10 @@
-import React, { useState, useContext } from 'react';
+import React, { useState, useContext, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
 import { Zap, CheckCircle2, ArrowLeft, ShieldAlert, Check, X, ArrowRight, Eye, EyeOff } from 'lucide-react';
 import axios from 'axios';
+
+const USERNAME_REGEX = /^[a-z0-9._]{3,20}$/;
 
 const Register = () => {
   const { login } = useContext(AuthContext);
@@ -11,6 +13,13 @@ const Register = () => {
   const [role, setRole] = useState('both');
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
+  const [username, setUsername] = useState('');
+  const [usernameStatus, setUsernameStatus] = useState({
+    checking: false,
+    valid: false,
+    available: false,
+    message: ''
+  });
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
@@ -19,6 +28,58 @@ const Register = () => {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [error, setError] = useState('');
   const [showSuccessModal, setShowSuccessModal] = useState(false);
+
+  const cleanUsername = username.trim().toLowerCase().replace(/^@+/, '');
+
+  // Live username availability check
+  useEffect(() => {
+    if (!cleanUsername) {
+      setUsernameStatus({ checking: false, valid: false, available: false, message: '' });
+      return;
+    }
+
+    if (!USERNAME_REGEX.test(cleanUsername)) {
+      setUsernameStatus({
+        checking: false,
+        valid: false,
+        available: false,
+        message: '3–20 chars: lowercase letters, numbers, dots, or underscores'
+      });
+      return;
+    }
+
+    let cancelled = false;
+    setUsernameStatus({ checking: true, valid: true, available: false, message: 'Checking...' });
+    const timer = setTimeout(async () => {
+      try {
+        const res = await axios.get('/api/auth/check-username', {
+          params: { username: cleanUsername }
+        });
+        if (!cancelled) {
+          setUsernameStatus({
+            checking: false,
+            valid: !!res.data?.valid,
+            available: !!res.data?.available,
+            message: res.data?.message || ''
+          });
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setUsernameStatus({
+            checking: false,
+            valid: true,
+            available: false,
+            message: 'Could not verify username right now.'
+          });
+        }
+      }
+    }, 300);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [cleanUsername]);
 
   // Password constraints validation logic
   const hasMinLength = password.length >= 8;
@@ -34,19 +95,33 @@ const Register = () => {
     e.preventDefault();
     setError('');
 
-    // 1. Email Format Check
+    // 1. Username Check
+    if (!cleanUsername || !USERNAME_REGEX.test(cleanUsername)) {
+      setError('Please choose a valid username (3–20 chars: lowercase letters, numbers, dots, or underscores).');
+      return;
+    }
+    if (usernameStatus.checking) {
+      setError('Please wait while we check username availability.');
+      return;
+    }
+    if (!usernameStatus.available) {
+      setError(usernameStatus.message || `@${cleanUsername} is not available.`);
+      return;
+    }
+
+    // 2. Email Format Check
     if (!isEmailValid) {
       setError('Please enter a valid email address (e.g. name@domain.com).');
       return;
     }
 
-    // 2. Password Strength Check
+    // 3. Password Strength Check
     if (!isPasswordValid) {
       setError('Password does not meet all safety requirements (8+ chars, uppercase, number, special symbol).');
       return;
     }
 
-    // 3. Confirm Password Match Check
+    // 4. Confirm Password Match Check
     if (!isConfirmMatching) {
       setError('Passwords do not match. Please verify your password entry.');
       return;
@@ -56,6 +131,7 @@ const Register = () => {
       await axios.post('/api/auth/register', {
         firstName,
         lastName,
+        username: cleanUsername,
         email: email.trim().toLowerCase(),
         password,
         phone,
@@ -152,6 +228,49 @@ const Register = () => {
                   value={lastName}
                   onChange={(e) => setLastName(e.target.value)}
                   className="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl focus:bg-white focus:border-gray-900 focus:outline-none"
+                />
+              </div>
+            </div>
+
+            {/* Required @username with live availability check */}
+            <div className="text-xs">
+              <div className="flex justify-between items-center mb-1 gap-2">
+                <label className="block text-gray-600 font-medium">Username</label>
+                {cleanUsername && (
+                  <span
+                    className={`text-[10px] font-semibold truncate ${
+                      usernameStatus.checking
+                        ? 'text-gray-400'
+                        : usernameStatus.available
+                          ? 'text-emerald-600'
+                          : 'text-red-500'
+                    }`}
+                  >
+                    {usernameStatus.checking
+                      ? 'Checking...'
+                      : usernameStatus.available
+                        ? `✓ ${usernameStatus.message || `@${cleanUsername} is available`}`
+                        : `✗ ${usernameStatus.message}`}
+                  </span>
+                )}
+              </div>
+              <div className="relative">
+                <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 font-semibold">@</span>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. ali.raza"
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value.toLowerCase().replace(/^@+/, '').replace(/\s+/g, ''))}
+                  className={`w-full pl-8 pr-3.5 py-2.5 bg-gray-50 border ${
+                    cleanUsername
+                      ? usernameStatus.checking
+                        ? 'border-gray-300'
+                        : usernameStatus.available
+                          ? 'border-emerald-300'
+                          : 'border-red-300'
+                      : 'border-gray-200'
+                  } rounded-xl focus:bg-white focus:border-gray-900 focus:outline-none`}
                 />
               </div>
             </div>

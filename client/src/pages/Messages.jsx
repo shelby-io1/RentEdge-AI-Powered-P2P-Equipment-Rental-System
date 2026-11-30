@@ -180,12 +180,13 @@ const Messages = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [activeContactId, chatMessages.length]);
 
-  // Search users inside "+ New Chat" modal (only after >= 2 characters)
-  const cleanUserQuery = userSearchQuery.trim().replace(/^@+/, '').trim();
+  // Search users inside "+ New Chat" modal (exact complete @username match)
+  const cleanUserQuery = userSearchQuery.trim().toLowerCase().replace(/^@+/, '');
+  const isValidUsernameQuery = /^[a-z0-9._]{3,20}$/.test(cleanUserQuery);
   useEffect(() => {
     if (!showNewChatModal) return;
 
-    if (cleanUserQuery.length < 2) {
+    if (!isValidUsernameQuery) {
       setUserSearchResults([]);
       setSearchingUsers(false);
       return;
@@ -205,7 +206,7 @@ const Messages = () => {
       }
     }, 250);
     return () => clearTimeout(timer);
-  }, [showNewChatModal, cleanUserQuery, userId]);
+  }, [showNewChatModal, cleanUserQuery, isValidUsernameQuery, userId]);
 
   const handleStartChatWithUser = (targetUser) => {
     const targetId = String(targetUser._id);
@@ -563,7 +564,7 @@ const Messages = () => {
             <div className="p-5 border-b border-gray-100 flex items-center justify-between">
               <div>
                 <h3 className="text-sm font-bold text-gray-900">Start New Conversation</h3>
-                <p className="text-[11px] text-gray-500">Search by @username or name (min. 2 characters)</p>
+                <p className="text-[11px] text-gray-500">Enter an exact @username to find a user</p>
               </div>
               <button
                 onClick={() => setShowNewChatModal(false)}
@@ -581,29 +582,34 @@ const Messages = () => {
                   autoFocus
                   value={userSearchQuery}
                   onChange={(e) => setUserSearchQuery(e.target.value)}
-                  placeholder="Type @username or name..."
+                  placeholder="Enter complete @username (e.g. ali.raza)"
                   className="w-full pl-10 pr-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs focus:bg-white focus:border-gray-900 focus:outline-none"
                 />
               </div>
             </div>
 
             <div className="max-h-72 overflow-y-auto divide-y divide-gray-100">
-              {cleanUserQuery.length < 2 ? (
+              {!isValidUsernameQuery ? (
                 <div className="p-8 text-center space-y-1.5">
                   <Search className="w-6 h-6 text-gray-300 mx-auto" />
-                  <p className="text-xs font-medium text-gray-500">Search for a user</p>
+                  <p className="text-xs font-medium text-gray-500">Enter a complete @username</p>
                   <p className="text-[11px] text-gray-400">
-                    Type at least 2 characters of a name or @username to see matching accounts.
+                    For privacy, an account only appears when you type its exact username (3–20 characters).
                   </p>
                 </div>
               ) : searchingUsers ? (
                 <div className="p-6 text-center text-xs text-gray-400 flex items-center justify-center gap-2">
                   <Loader2 className="w-4 h-4 animate-spin" />
-                  <span>Searching users...</span>
+                  <span>Looking up @{cleanUserQuery}...</span>
                 </div>
               ) : userSearchResults.length === 0 ? (
-                <div className="p-6 text-center text-xs text-gray-400">
-                  No matching accounts found for &ldquo;{userSearchQuery}&rdquo;.
+                <div className="p-6 text-center space-y-1">
+                  <p className="text-xs font-medium text-gray-500">
+                    No user found with username <span className="font-semibold text-gray-700">@{cleanUserQuery}</span>
+                  </p>
+                  <p className="text-[11px] text-gray-400">
+                    Make sure you typed the complete, exact username.
+                  </p>
                 </div>
               ) : (
                 userSearchResults.map((u) => (
