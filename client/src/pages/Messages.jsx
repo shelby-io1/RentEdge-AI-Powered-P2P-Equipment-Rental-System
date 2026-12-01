@@ -72,7 +72,7 @@ const Messages = () => {
         if (!contactMap[otherId]) {
           contactMap[otherId] = {
             id: otherId,
-            name: isAdminContact ? 'RentEdge Admin' : getFullName(otherUser),
+            name: isAdminContact ? 'RentEdge' : getFullName(otherUser),
             username: otherUser.username || '',
             avatarUrl: otherUser.avatar || '',
             initials: getInitials(otherUser),

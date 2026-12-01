@@ -347,7 +347,7 @@ const AdminMessagesPanel = ({ initialUser = null, onClearInitialUser, onUnreadCh
                 <div className="h-full flex flex-col items-center justify-center text-center space-y-2 text-gray-400">
                   <ShieldCheck className="w-7 h-7 text-gray-300" />
                   <p className="text-xs font-semibold text-gray-700">Send a direct message to {activeThread.name}</p>
-                  <p className="text-[11px] text-gray-400">Your message appears with the official RentEdge Admin badge.</p>
+                  <p className="text-[11px] text-gray-400">Your notice appears from RentEdge with the Official badge.</p>
                 </div>
               ) : (
                 activeMessages.map((msg, idx) => {

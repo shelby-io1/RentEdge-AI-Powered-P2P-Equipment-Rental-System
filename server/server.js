@@ -2094,7 +2094,7 @@ app.post('/api/messages', async (req, res) => {
     const recipientUser = await User.findById(recipient).select('role');
     if (recipientUser?.role === 'admin') {
       return res.status(403).json({
-        message: 'RentEdge Admin is an announcement-only channel and does not accept replies.'
+        message: 'RentEdge Official is an announcement-only channel and does not accept replies.'
       });
     }
 
