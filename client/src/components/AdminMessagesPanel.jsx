@@ -218,7 +218,7 @@ const AdminMessagesPanel = ({ initialUser = null, onClearInitialUser, onUnreadCh
           </div>
         </div>
 
-        <div className="flex-1 overflow-y-auto divide-y divide-gray-100">
+        <div className="flex-1 overflow-y-auto">
           {loading ? (
             <div className="p-8 text-center text-xs text-gray-400 flex flex-col items-center gap-2">
               <Loader2 className="w-5 h-5 animate-spin" />
@@ -240,14 +240,19 @@ const AdminMessagesPanel = ({ initialUser = null, onClearInitialUser, onUnreadCh
                 <div
                   key={t.id}
                   onClick={() => setActiveUserId(t.id)}
-                  className={`p-3.5 cursor-pointer transition-colors flex items-start gap-3 ${
-                    hasUnread
-                      ? 'bg-red-50/75 hover:bg-red-50 border-l-4 border-l-red-500'
-                      : isSelected
-                        ? 'bg-white border-l-4 border-l-gray-900'
-                        : 'hover:bg-gray-100/70 border-l-4 border-l-transparent'
+                  className={`relative p-3.5 pl-4 cursor-pointer transition-all flex items-start gap-3 border-b border-gray-100 ${
+                    isSelected
+                      ? 'bg-white shadow-2xs z-10'
+                      : hasUnread
+                        ? 'bg-red-50/75 hover:bg-red-50'
+                        : 'hover:bg-gray-100/70'
                   }`}
                 >
+                  {isSelected ? (
+                    <span className="absolute left-0 top-1.5 bottom-1.5 w-1 bg-gray-900 rounded-r-full" />
+                  ) : hasUnread ? (
+                    <span className="absolute left-0 top-1.5 bottom-1.5 w-1 bg-red-500 rounded-r-full" />
+                  ) : null}
                   <div className="w-9 h-9 rounded-full bg-gray-900 text-white flex items-center justify-center font-bold text-[11px] overflow-hidden shrink-0">
                     {t.avatar ? (
                       <img src={t.avatar} alt={t.name} className="w-full h-full object-cover" />

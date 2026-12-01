@@ -326,7 +326,7 @@ const Messages = () => {
             </div>
           </div>
 
-          <div className="flex-1 overflow-y-auto divide-y divide-gray-100">
+          <div className="flex-1 overflow-y-auto">
             {loading ? (
               <div className="p-8 text-center text-xs text-gray-400 flex flex-col items-center gap-2">
                 <Loader2 className="w-5 h-5 animate-spin text-gray-400" />
@@ -345,14 +345,19 @@ const Messages = () => {
                         setAttachedEquipment(null);
                       }
                     }}
-                    className={`p-4 cursor-pointer transition-colors flex items-start gap-3 ${
-                      hasUnread
-                        ? 'bg-red-50/75 hover:bg-red-50 border-l-4 border-l-red-500'
-                        : isSelected
-                          ? 'bg-white border-l-4 border-l-gray-900'
-                          : 'hover:bg-gray-100/60 border-l-4 border-l-transparent'
+                    className={`relative p-4 pl-5 cursor-pointer transition-all flex items-start gap-3 border-b border-gray-100 ${
+                      isSelected
+                        ? 'bg-white shadow-2xs z-10'
+                        : hasUnread
+                          ? 'bg-red-50/75 hover:bg-red-50'
+                          : 'hover:bg-gray-100/70'
                     }`}
                   >
+                    {isSelected ? (
+                      <span className="absolute left-0 top-1.5 bottom-1.5 w-1 bg-gray-900 rounded-r-full" />
+                    ) : hasUnread ? (
+                      <span className="absolute left-0 top-1.5 bottom-1.5 w-1 bg-red-500 rounded-r-full" />
+                    ) : null}
                     <div className="relative shrink-0">
                       <div className={`w-10 h-10 rounded-full text-white flex items-center justify-center font-bold text-xs shadow-xs overflow-hidden ${
                         hasUnread ? 'bg-gray-900 ring-2 ring-red-500 ring-offset-1' : 'bg-gray-900'
