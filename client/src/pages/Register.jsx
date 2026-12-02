@@ -186,7 +186,7 @@ const Register = () => {
           </div>
 
           <div className="text-[11px] text-gray-400">
-            © 2026 RentEdge. All rights reserved. Built by Shahid Khan
+            © 2026 RentEdge. All rights reserved. Built by Shahid &amp; Haris.
           </div>
         </div>
 

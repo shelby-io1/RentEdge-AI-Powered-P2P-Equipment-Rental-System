@@ -26,7 +26,7 @@ const Footer = () => {
           <span className="flex items-center gap-1"><HeartHandshake className="w-4 h-4 text-indigo-600" /> Verified Ratings</span>
         </div>
 
-        <p className="text-center md:text-right">© 2026 RentEdge. All rights reserved. Built by Shahid Khan</p>
+        <p className="text-center md:text-right">© 2026 RentEdge. All rights reserved. Built by Shahid &amp; Haris.</p>
       </div>
     </footer>
   );
