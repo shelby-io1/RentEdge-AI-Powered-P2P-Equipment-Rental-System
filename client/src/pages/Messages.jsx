@@ -184,6 +184,25 @@ const Messages = () => {
     container.scrollTop = container.scrollHeight;
   }, [activeContactId, chatMessages.length]);
 
+  // Lock background page scroll on mobile while full-screen chat is open & keep bottom aligned on keyboard resize
+  useEffect(() => {
+    if (!activeContactId) return;
+    const isMobile = window.innerWidth < 768;
+    const prevOverflow = document.body.style.overflow;
+    if (isMobile) {
+      document.body.style.overflow = 'hidden';
+    }
+    const handleViewportResize = () => {
+      const container = messagesContainerRef.current;
+      if (container) container.scrollTop = container.scrollHeight;
+    };
+    window.visualViewport?.addEventListener('resize', handleViewportResize);
+    return () => {
+      if (isMobile) document.body.style.overflow = prevOverflow;
+      window.visualViewport?.removeEventListener('resize', handleViewportResize);
+    };
+  }, [activeContactId]);
+
   // Search users inside "+ New Chat" modal (exact complete @username match)
   const cleanUserQuery = userSearchQuery.trim().toLowerCase().replace(/^@+/, '');
   const isValidUsernameQuery = /^[a-z0-9._]{3,20}$/.test(cleanUserQuery);
@@ -281,8 +300,8 @@ const Messages = () => {
   const activeItemTitle = attachedEquipment?.title || activeContact?.itemTitle || '';
 
   return (
-    <div className="w-full px-2 sm:px-5 py-2 sm:py-3">
-      <div className="bg-white rounded-2xl sm:rounded-3xl border border-gray-200 overflow-hidden shadow-sm flex flex-col md:flex-row h-[calc(100vh-76px)] sm:h-[calc(100vh-88px)] min-h-[460px]">
+    <div className="w-full p-0 md:px-5 md:py-3">
+      <div className="bg-white rounded-none md:rounded-3xl border-0 md:border md:border-gray-200 overflow-hidden md:shadow-sm flex flex-col md:flex-row h-[calc(100dvh-57px)] md:h-[calc(100dvh-88px)] md:min-h-[460px]">
         
         {/* Left Side: Contact List (hidden on mobile when a chat is open) */}
         <div
@@ -433,17 +452,19 @@ const Messages = () => {
 
         </div>
 
-        {/* Right Side: Chat Window (full-screen on mobile when a chat is open) */}
+        {/* Right Side: Chat Window (native full-screen 100dvh on mobile when a chat is open) */}
         <div
-          className={`flex-1 min-w-0 flex-col justify-between bg-white min-h-0 ${
-            activeContact ? 'flex' : 'hidden md:flex'
+          className={`min-w-0 flex-col justify-between bg-white min-h-0 ${
+            activeContact
+              ? 'fixed inset-0 z-50 flex h-[100dvh] w-full md:static md:inset-auto md:z-auto md:h-auto md:flex-1'
+              : 'hidden md:flex md:flex-1'
           }`}
         >
           
           {activeContact ? (
             <>
               {/* Chat Header */}
-              <div className="p-3 sm:p-4 border-b border-gray-200 flex items-center justify-between gap-2 bg-white shrink-0">
+              <div className="px-3 py-2.5 md:p-4 border-b border-gray-200 flex items-center justify-between gap-2 bg-white shrink-0">
                 <div className="flex items-center gap-2 sm:gap-3 min-w-0">
                   <button
                     type="button"
@@ -455,7 +476,7 @@ const Messages = () => {
                     aria-label="Back to conversations"
                     className="md:hidden p-2 -ml-1 rounded-xl text-gray-600 hover:text-gray-900 hover:bg-gray-100 shrink-0 transition-colors"
                   >
-                    <ArrowLeft className="w-4 h-4" />
+                    <ArrowLeft className="w-5 h-5" />
                   </button>
 
                   {activeContact.isAdmin ? (
@@ -518,7 +539,7 @@ const Messages = () => {
               {/* Chat Messages */}
               <div
                 ref={messagesContainerRef}
-                className="flex-1 p-6 overflow-y-auto space-y-3 bg-[#FAF9F6] min-h-0"
+                className="flex-1 px-3 py-3 md:p-6 overflow-y-auto overscroll-contain space-y-2.5 md:space-y-3 bg-[#FAF9F6] min-h-0"
               >
                 {chatMessages.length === 0 ? (
                   <div className="h-full flex flex-col items-center justify-center text-center space-y-3">
@@ -555,7 +576,7 @@ const Messages = () => {
                     return (
                       <div key={msg._id || idx} className={`flex ${isMe ? 'justify-end' : 'justify-start'}`}>
                         <div
-                          className={`max-w-xs sm:max-w-md px-3.5 py-2.5 rounded-2xl text-xs space-y-1 shadow-2xs ${
+                          className={`max-w-[82%] sm:max-w-md px-3.5 py-2.5 rounded-2xl text-[13px] md:text-xs space-y-1 shadow-2xs ${
                             isMe
                               ? 'bg-gray-900 text-white rounded-br-none'
                               : 'bg-white text-gray-800 border border-gray-200 rounded-bl-none'
@@ -585,18 +606,21 @@ const Messages = () => {
 
               {/* Message Input Bar (Disabled for Official Announcement-Only Admin Channel) */}
               {activeContact.isAdmin ? (
-                <div className="p-3.5 sm:p-4 border-t border-gray-200 bg-gray-50 flex items-center justify-center gap-2 text-[11px] sm:text-xs text-gray-500 font-medium shrink-0 text-center">
+                <div className="px-3 py-3 md:p-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-gray-200 bg-gray-50 flex items-center justify-center gap-2 text-[11px] sm:text-xs text-gray-500 font-medium shrink-0 text-center">
                   <ShieldCheck className="w-4 h-4 text-gray-600 shrink-0" />
                   <span>This is an official RentEdge announcement channel. Replies are disabled.</span>
                 </div>
               ) : (
-                <form onSubmit={handleSendMessage} className="p-4 border-t border-gray-200 bg-white flex items-center gap-2 shrink-0">
+                <form
+                  onSubmit={handleSendMessage}
+                  className="px-3 py-2.5 md:p-4 pb-[max(0.625rem,env(safe-area-inset-bottom))] border-t border-gray-200 bg-white flex items-center gap-2 shrink-0"
+                >
                   <input
                     type="text"
                     placeholder={`Message ${activeContact.name}...`}
                     value={newMessageText}
                     onChange={(e) => setNewMessageText(e.target.value)}
-                    className="flex-1 px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs focus:bg-white focus:border-gray-900 focus:outline-none"
+                    className="flex-1 min-w-0 px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-base md:text-xs focus:bg-white focus:border-gray-900 focus:outline-none"
                   />
                   <button
                     type="submit"
